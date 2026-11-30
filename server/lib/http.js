@@ -9,6 +9,7 @@ export class ErroHttp extends Error {
 export const naoEncontrado = (o = 'Registro') => new ErroHttp(404, `${o} não encontrado.`);
 export const conflito = (m) => new ErroHttp(409, m);
 export const invalido = (m, detalhes) => new ErroHttp(422, m, detalhes);
+export const proibido = (m) => new ErroHttp(403, m);
 
 /** Roteador mínimo: padrões como /api/pipes/:id/cards */
 export function criarRoteador() {
@@ -19,7 +20,7 @@ export function criarRoteador() {
       chaves.push(k);
       return '([^/]+)';
     });
-    rotas.push({ metodo, re: new RegExp(`^${fonte}/?$`), chaves, handler, publica: !!opcoes.publica });
+    rotas.push({ metodo, re: new RegExp(`^${fonte}/?$`), chaves, handler, publica: !!opcoes.publica, arquivo: !!opcoes.arquivo });
   };
   return {
     get: add('GET'),

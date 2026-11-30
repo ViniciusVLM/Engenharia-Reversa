@@ -3,6 +3,8 @@ import { naoEncontrado, conflito, invalido } from '../lib/http.js';
 import { hoje, somarDias, somarMeses, diaDoMesSeguinte, ultimoDiaDaCompetencia, diasEntre } from '../lib/datas.js';
 import { calcularHolerite } from '../dominio/folha.js';
 import { criarTitulo, cancelarTitulosDaOrigem } from './financeiro.js';
+import { exigir, pode } from '../lib/permissoes.js';
+import { contasPadrao } from './fiscal.js';
 
 export const VINCULOS = ['clt', 'aprendiz', 'estagiario'];
 
@@ -96,17 +98,35 @@ export function calcularFolha(db, comp) {
   });
 }
 
+/**
+ * Fecha a folha e lança no Financeiro: salários, FGTS, INSS e IRRF, separados por centro de
+ * custo (o do departamento de cada colaborador), para o orçamento enxergar o gasto com pessoas.
+ */
 export function fecharFolha(db, comp) {
   const f = db.um('SELECT * FROM folhas WHERE competencia = ?', comp);
   if (!f) throw naoEncontrado('Folha');
   if (f.status === 'fechada') throw conflito('Folha já está fechada.');
+  const grupos = db.todos(
+    `SELECT d.centro_custo_id cc, cc.codigo, SUM(i.liquido) liquido, SUM(i.fgts) fgts, SUM(i.inss) inss, SUM(i.irrf) irrf
+     FROM folha_itens i JOIN colaboradores c ON c.id = i.colaborador_id
+     LEFT JOIN departamentos d ON d.id = c.departamento_id LEFT JOIN centros_custo cc ON cc.id = d.centro_custo_id
+     WHERE i.folha_id = ? GROUP BY d.centro_custo_id ORDER BY cc.codigo`, f.id,
+  );
+  const contas = contasPadrao(db);
   db.transacao(() => {
-    const lancar = (descricao, valor, vencimento) =>
-      valor > 0 && criarTitulo(db, { tipo: 'pagar', descricao, categoria: 'folha', origem: 'folha', origemId: f.id, valor, vencimento });
-    lancar(`Salários e bolsas — ${comp}`, f.liquido, quintoDiaUtil(comp));
-    lancar(`FGTS — ${comp}`, f.fgts, diaDoMesSeguinte(comp, 20));
-    lancar(`INSS retido — ${comp}`, f.inss, diaDoMesSeguinte(comp, 20));
-    lancar(`IRRF — ${comp}`, f.irrf, diaDoMesSeguinte(comp, 20));
+    for (const g of grupos) {
+      const sufixo = grupos.length > 1 ? ` · CC ${g.codigo ?? 'sem centro'}` : '';
+      const lancar = (descricao, valor, vencimento, conta) =>
+        valor > 0 && criarTitulo(db, {
+          tipo: 'pagar', descricao: descricao + sufixo, categoria: 'folha', origem: 'folha', origemId: f.id, valor, vencimento,
+          competencia: comp, centroCustoId: g.cc, contaContabilId: conta ?? null,
+        });
+      // INSS e IRRF retidos fazem parte do custo do salário (conta salários); FGTS é encargo da empresa
+      lancar(`Salários e bolsas — ${comp}`, g.liquido, quintoDiaUtil(comp), contas.salarios);
+      lancar(`INSS retido — ${comp}`, g.inss, diaDoMesSeguinte(comp, 20), contas.salarios);
+      lancar(`IRRF — ${comp}`, g.irrf, diaDoMesSeguinte(comp, 20), contas.salarios);
+      lancar(`FGTS — ${comp}`, g.fgts, diaDoMesSeguinte(comp, 20), contas.encargos);
+    }
     db.executar(`UPDATE folhas SET status = 'fechada', fechada_em = datetime('now') WHERE id = ?`, f.id);
   });
 }
@@ -136,7 +156,7 @@ export function alertasContratos(db, dias = 60) {
 // ------------------------------------------------------------------ rotas
 
 export function registrar(r) {
-  r.get('/api/rh/colaboradores', ({ db, query }) => {
+  r.get('/api/rh/colaboradores', ({ db, query, usuario }) => {
     const where = [];
     const p = [];
     if (query.status) { where.push('c.status = ?'); p.push(query.status); }
@@ -147,15 +167,16 @@ export function registrar(r) {
       `SELECT c.id, c.nome, c.cargo, c.vinculo, c.salario, c.admissao, c.fim_contrato, c.status, c.desligamento, d.nome departamento_nome
        FROM colaboradores c LEFT JOIN departamentos d ON d.id = c.departamento_id
        ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY c.status, c.nome`, ...p,
-    );
+    ).map((c) => (pode(usuario, 'ver_salarios') ? c : { ...c, salario: null }));
   });
 
-  r.get('/api/rh/colaboradores/:id', ({ db, params }) => {
+  r.get('/api/rh/colaboradores/:id', ({ db, params, usuario }) => {
     const c = db.um(
       `SELECT c.*, d.nome departamento_nome FROM colaboradores c LEFT JOIN departamentos d ON d.id = c.departamento_id WHERE c.id = ?`,
       Number(params.id),
     );
     if (!c) throw naoEncontrado('Colaborador');
+    if (!pode(usuario, 'ver_salarios')) return { ...c, salario: null, cpf: null, holerites: [] };
     c.holerites = db.todos(
       `SELECT f.competencia, f.status, i.salario, i.inss, i.irrf, i.fgts, i.liquido FROM folha_itens i
        JOIN folhas f ON f.id = i.folha_id WHERE i.colaborador_id = ? ORDER BY f.competencia DESC LIMIT 24`, c.id,
@@ -163,12 +184,14 @@ export function registrar(r) {
     return c;
   });
 
-  r.post('/api/rh/colaboradores', ({ db, corpo, status }) => {
+  r.post('/api/rh/colaboradores', ({ db, corpo, status, usuario }) => {
+    exigir(usuario, 'ver_salarios');
     status(201);
     return { id: admitirColaborador(db, corpo) };
   });
 
-  r.put('/api/rh/colaboradores/:id', ({ db, params, corpo }) => {
+  r.put('/api/rh/colaboradores/:id', ({ db, params, corpo, usuario }) => {
+    exigir(usuario, 'ver_salarios');
     const d = lerColaborador(db, corpo);
     const { alteracoes } = db.executar(
       `UPDATE colaboradores SET nome=?, cpf=?, email=?, telefone=?, departamento_id=?, cargo=?, vinculo=?, salario=?, dependentes=?,
@@ -180,7 +203,8 @@ export function registrar(r) {
     return { ok: true };
   });
 
-  r.post('/api/rh/colaboradores/:id/desligar', ({ db, params, corpo }) => {
+  r.post('/api/rh/colaboradores/:id/desligar', ({ db, params, corpo, usuario }) => {
+    exigir(usuario, 'ver_salarios');
     const c = db.um('SELECT * FROM colaboradores WHERE id = ?', Number(params.id));
     if (!c) throw naoEncontrado('Colaborador');
     if (c.status === 'desligado') throw conflito('Colaborador já está desligado.');
@@ -192,19 +216,28 @@ export function registrar(r) {
 
   r.get('/api/rh/alertas', ({ db, query }) => alertasContratos(db, v.inteiro(query.dias, 'Dias', { min: 1, max: 365 }) ?? 60));
 
-  r.get('/api/rh/folhas', ({ db }) => db.todos('SELECT * FROM folhas ORDER BY competencia DESC'));
-  r.get('/api/rh/folhas/:competencia', ({ db, params }) => detalharFolha(db, v.competencia(params.competencia)));
-  r.post('/api/rh/folhas/:competencia/calcular', ({ db, params }) => {
+  r.get('/api/rh/folhas', ({ db, usuario }) => {
+    exigir(usuario, 'ver_salarios');
+    return db.todos('SELECT * FROM folhas ORDER BY competencia DESC');
+  });
+  r.get('/api/rh/folhas/:competencia', ({ db, params, usuario }) => {
+    exigir(usuario, 'ver_salarios');
+    return detalharFolha(db, v.competencia(params.competencia));
+  });
+  r.post('/api/rh/folhas/:competencia/calcular', ({ db, params, usuario }) => {
+    exigir(usuario, 'fechar_folha');
     const comp = v.competencia(params.competencia);
     calcularFolha(db, comp);
     return detalharFolha(db, comp);
   });
-  r.post('/api/rh/folhas/:competencia/fechar', ({ db, params }) => {
+  r.post('/api/rh/folhas/:competencia/fechar', ({ db, params, usuario }) => {
+    exigir(usuario, 'fechar_folha');
     const comp = v.competencia(params.competencia);
     fecharFolha(db, comp);
     return detalharFolha(db, comp);
   });
-  r.post('/api/rh/folhas/:competencia/reabrir', ({ db, params }) => {
+  r.post('/api/rh/folhas/:competencia/reabrir', ({ db, params, usuario }) => {
+    exigir(usuario, 'fechar_folha');
     const comp = v.competencia(params.competencia);
     const f = db.um('SELECT * FROM folhas WHERE competencia = ?', comp);
     if (!f) throw naoEncontrado('Folha');

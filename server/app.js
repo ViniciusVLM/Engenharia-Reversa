@@ -11,6 +11,8 @@ import * as fiscal from './modulos/fiscal.js';
 import * as rh from './modulos/rh.js';
 import * as processos from './modulos/processos.js';
 import * as painel from './modulos/painel.js';
+import * as gerencial from './modulos/gerencial.js';
+import * as sistema from './modulos/sistema.js';
 
 const RAIZ_WEB = join(dirname(fileURLToPath(import.meta.url)), '..', 'web');
 
@@ -32,7 +34,7 @@ const MIME = {
  */
 export function criarApp(db, { log = true } = {}) {
   const r = criarRoteador();
-  for (const m of [painel, cadastros, compras, financeiro, fiscal, rh, processos]) m.registrar(r);
+  for (const m of [painel, sistema, cadastros, gerencial, compras, financeiro, fiscal, rh, processos]) m.registrar(r);
   const segredo = obterSegredo(db);
 
   const cors = {
@@ -52,18 +54,37 @@ export function criarApp(db, { log = true } = {}) {
     let usuario = null;
     if (!rota.publica) {
       const token = (req.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
-      usuario = validarToken(segredo, token);
-      if (!usuario) throw new ErroHttp(401, 'Sessão expirada. Entre novamente.');
+      const sessao = validarToken(segredo, token);
+      // perfil sempre lido do banco: mudança de perfil ou desativação vale na hora
+      const registro = sessao && db.um('SELECT id, nome, email, perfil, ativo FROM usuarios WHERE id = ?', sessao.id);
+      if (!registro || !registro.ativo) throw new ErroHttp(401, 'Sessão expirada. Entre novamente.');
+      usuario = registro;
     }
+    req.usuarioAuditoria = usuario;
+
+    if (rota.arquivo) return rota.handler({ db, params, usuario, res, cors });
 
     let status = 200;
-    const corpo = ['POST', 'PUT', 'PATCH'].includes(req.method) ? await lerCorpo(req) : {};
+    const limite = url.pathname.endsWith('/anexos') ? 8_000_000 : 1_000_000;
+    const corpo = ['POST', 'PUT', 'PATCH'].includes(req.method) ? await lerCorpo(req, limite) : {};
     const resultado = await rota.handler({
       db, params, corpo, usuario, segredo,
+      identificar: (u) => (req.usuarioAuditoria = u), // login: registra quem entrou
       query: Object.fromEntries(url.searchParams),
       status: (s) => (status = s),
     });
     enviarJson(res, status, resultado ?? { ok: true }, cors);
+  }
+
+  function auditar(req, url, status) {
+    if (req.method === 'GET' || req.method === 'OPTIONS') return;
+    const u = req.usuarioAuditoria;
+    try {
+      db.executar('INSERT INTO auditoria (usuario_id, usuario, metodo, rota, status) VALUES (?, ?, ?, ?, ?)',
+        u?.id ?? null, u?.nome ?? (url.pathname === '/api/auth/login' ? 'tentativa de login' : null), req.method, url.pathname, status);
+    } catch (e) {
+      console.error('Falha ao registrar auditoria', e);
+    }
   }
 
   async function estatico(req, res, url) {
@@ -103,6 +124,7 @@ export function criarApp(db, { log = true } = {}) {
       if (!res.headersSent) enviarJson(res, status, { erro: mensagem, detalhes: e.detalhes }, ehApi ? cors : {});
       else res.end();
     } finally {
+      if (ehApi) auditar(req, url, res.statusCode);
       if (log && ehApi) console.log(`${req.method} ${url.pathname} ${res.statusCode} ${Date.now() - inicio}ms`);
     }
   });

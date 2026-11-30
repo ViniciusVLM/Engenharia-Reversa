@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const SCHEMA = readFileSync(join(aqui, '..', 'db', 'schema.sql'), 'utf8');
+import { MIGRACOES } from '../db/migracoes.js';
 
 /**
  * Abre (ou cria) o banco SQLite e aplica o schema.
@@ -15,7 +16,25 @@ export function abrirBanco(caminho) {
   const nativo = new DatabaseSync(caminho);
   nativo.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 3000;');
   nativo.exec(SCHEMA);
-  return criarAcesso(nativo);
+  migrar(nativo);
+  return criarAcesso(nativo, caminho);
+}
+
+function migrar(nativo) {
+  let versao = Number(nativo.prepare('PRAGMA user_version').get().user_version) || 1;
+  for (const m of MIGRACOES) {
+    if (m.versao <= versao) continue;
+    nativo.exec('BEGIN');
+    try {
+      nativo.exec(m.sql);
+      nativo.exec(`PRAGMA user_version = ${m.versao}`);
+      nativo.exec('COMMIT');
+      versao = m.versao;
+    } catch (e) {
+      nativo.exec('ROLLBACK');
+      throw new Error(`Falha na migração ${m.versao} (${m.descricao}): ${e.message}`);
+    }
+  }
 }
 
 function limpar(params) {
@@ -23,9 +42,10 @@ function limpar(params) {
   return params.map((p) => (p === undefined ? null : typeof p === 'boolean' ? Number(p) : p));
 }
 
-function criarAcesso(nativo) {
+function criarAcesso(nativo, caminho) {
   const cache = new Map();
   let profundidade = 0;
+  const pastaDados = caminho === ':memory:' ? null : dirname(caminho);
 
   const preparar = (sql) => {
     let stmt = cache.get(sql);
@@ -38,6 +58,8 @@ function criarAcesso(nativo) {
 
   const db = {
     nativo,
+    pastaDados,
+    versao: () => Number(nativo.prepare('PRAGMA user_version').get().user_version),
     todos: (sql, ...p) => preparar(sql).all(...limpar(p)),
     um: (sql, ...p) => preparar(sql).get(...limpar(p)) ?? null,
     executar(sql, ...p) {

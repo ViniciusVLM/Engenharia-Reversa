@@ -7,7 +7,13 @@ export const CATEGORIAS = ['compras', 'vendas', 'folha', 'impostos', 'servicos',
 // ------------------------------------------------------------------ serviços (usados por outros módulos)
 
 /** Divide um valor em parcelas pelos dias da condição; a última absorve o resto dos centavos. */
-export function gerarParcelas(db, { tipo, descricao, parceiroId = null, categoria, origem, origemId = null, valor, dataBase, dias }) {
+/**
+ * Classificação gerencial opcional de um título: centro de custo, projeto, conta contábil e
+ * competência (mês do fato gerador — usada no orçamento e na DRE, independente do vencimento).
+ */
+const CLASSIFICACAO = (c = {}) => [c.centroCustoId ?? null, c.projetoId ?? null, c.contaContabilId ?? null];
+
+export function gerarParcelas(db, { tipo, descricao, parceiroId = null, categoria, origem, origemId = null, valor, dataBase, dias, competencia, ...classificacao }) {
   const n = dias.length;
   const base = Math.floor(valor / n);
   const ids = [];
@@ -15,21 +21,39 @@ export function gerarParcelas(db, { tipo, descricao, parceiroId = null, categori
     const valorParcela = i === n - 1 ? valor - base * (n - 1) : base;
     if (valorParcela <= 0) return;
     const r = db.executar(
-      `INSERT INTO titulos (tipo, descricao, parceiro_id, categoria, origem, origem_id, parcela, valor, vencimento)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO titulos (tipo, descricao, parceiro_id, categoria, origem, origem_id, parcela, valor, vencimento,
+         centro_custo_id, projeto_id, conta_contabil_id, competencia)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       tipo, descricao, parceiroId, categoria, origem, origemId, `${i + 1}/${n}`, valorParcela, somarDias(dataBase, d),
+      ...CLASSIFICACAO(classificacao), competencia ?? dataBase.slice(0, 7),
     );
     ids.push(r.id);
   });
   return ids;
 }
 
-export function criarTitulo(db, { tipo, descricao, parceiroId = null, categoria = 'outros', origem = 'manual', origemId = null, valor, vencimento }) {
+export function criarTitulo(db, { tipo, descricao, parceiroId = null, categoria = 'outros', origem = 'manual', origemId = null, valor, vencimento, competencia, ...classificacao }) {
   return db.executar(
-    `INSERT INTO titulos (tipo, descricao, parceiro_id, categoria, origem, origem_id, valor, vencimento)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO titulos (tipo, descricao, parceiro_id, categoria, origem, origem_id, valor, vencimento,
+       centro_custo_id, projeto_id, conta_contabil_id, competencia)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     tipo, descricao, parceiroId, categoria, origem, origemId, valor, vencimento,
+    ...CLASSIFICACAO(classificacao), competencia ?? vencimento.slice(0, 7),
   ).id;
+}
+
+/** Valida ids opcionais de centro de custo, projeto e conta contábil vindos da API. */
+export function lerClassificacao(db, corpo) {
+  const ler = (campo, tabela, rotulo) => {
+    const id = v.id(corpo[campo], rotulo);
+    if (id && !db.um(`SELECT id FROM ${tabela} WHERE id = ?`, id)) throw invalido(`${rotulo} não encontrado.`);
+    return id;
+  };
+  return {
+    centroCustoId: ler('centro_custo_id', 'centros_custo', 'Centro de custo'),
+    projetoId: ler('projeto_id', 'projetos', 'Projeto'),
+    contaContabilId: ler('conta_contabil_id', 'contas_contabeis', 'Conta contábil'),
+  };
 }
 
 /** Cancela os títulos abertos de uma origem. Bloqueia se algum já foi pago. */
@@ -69,10 +93,15 @@ export function baixarTitulo(db, tituloId, { contaId, data, valor }) {
 
 const SELECT_TITULO = `
   SELECT t.*, p.nome parceiro_nome, c.nome conta_nome,
+         cc.codigo || ' — ' || cc.nome centro_custo_nome, pr.codigo || ' — ' || pr.nome projeto_nome,
+         cb.codigo || ' — ' || cb.nome conta_contabil_nome,
          CASE WHEN t.status = 'aberto' AND t.vencimento < ? THEN 1 ELSE 0 END vencido
   FROM titulos t
   LEFT JOIN parceiros p ON p.id = t.parceiro_id
-  LEFT JOIN contas c ON c.id = t.conta_id`;
+  LEFT JOIN contas c ON c.id = t.conta_id
+  LEFT JOIN centros_custo cc ON cc.id = t.centro_custo_id
+  LEFT JOIN projetos pr ON pr.id = t.projeto_id
+  LEFT JOIN contas_contabeis cb ON cb.id = t.conta_contabil_id`;
 
 export function listarTitulos(db, f = {}) {
   const where = [];
@@ -81,6 +110,8 @@ export function listarTitulos(db, f = {}) {
   if (f.status === 'vencido') { where.push(`t.status = 'aberto' AND t.vencimento < ?`); p.push(hoje()); }
   else if (f.status) { where.push('t.status = ?'); p.push(f.status); }
   if (f.categoria) { where.push('t.categoria = ?'); p.push(f.categoria); }
+  if (f.centro_custo_id) { where.push('t.centro_custo_id = ?'); p.push(Number(f.centro_custo_id)); }
+  if (f.projeto_id) { where.push('t.projeto_id = ?'); p.push(Number(f.projeto_id)); }
   if (f.de) { where.push('t.vencimento >= ?'); p.push(f.de); }
   if (f.ate) { where.push('t.vencimento <= ?'); p.push(f.ate); }
   if (f.origem) { where.push('t.origem = ? AND t.origem_id = ?'); p.push(f.origem, Number(f.origem_id)); }
@@ -139,8 +170,9 @@ export function registrar(r) {
     const parcelas = v.inteiro(corpo.parcelas, 'Parcelas', { min: 1, max: 48 }) ?? 1;
     if (parceiroId && !db.um('SELECT id FROM parceiros WHERE id = ?', parceiroId)) throw invalido('Parceiro não encontrado.');
     const dias = Array.from({ length: parcelas }, (_, i) => i * 30);
+    const classificacao = lerClassificacao(db, corpo);
     const ids = db.transacao(() =>
-      gerarParcelas(db, { tipo, descricao, parceiroId, categoria, origem: 'manual', valor, dataBase: vencimento, dias }),
+      gerarParcelas(db, { tipo, descricao, parceiroId, categoria, origem: 'manual', valor, dataBase: vencimento, dias, ...classificacao }),
     );
     status(201);
     return { ids };

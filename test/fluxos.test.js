@@ -52,9 +52,9 @@ test('API exige autenticação e rejeita senha errada', async () => {
 test('Compras → Fiscal → Financeiro: recebimento gera NF de entrada, estoque e contas a pagar', async () => {
   const produtos = (await get('/api/produtos')).dados;
   const cadeira = produtos.find((p) => p.codigo === 'CAD-ERG');
-  const fornecedor = (await get('/api/parceiros?tipo=fornecedor')).dados.find((f) => f.uf === 'MG');
+  const fornecedor = (await get('/api/parceiros?tipo=fornecedor')).dados.find((f) => f.nome === 'Mobília Prisma Ltda');
 
-  const sc = await post('/api/compras/solicitacoes', { itens: [{ produto_id: cadeira.id, quantidade: 5 }], justificativa: 'teste' });
+  const sc = await post('/api/compras/solicitacoes', { solicitante: 'Beatriz Nogueira', itens: [{ produto_id: cadeira.id, quantidade: 5 }], justificativa: 'teste' });
   assert.equal(sc.status, 201);
   assert.equal(sc.dados.status, 'pendente');
 
@@ -139,6 +139,10 @@ test('RH: aprendiz exige contrato de até 2 anos; folha fecha e lança no Financ
   const ok = await post('/api/rh/colaboradores', { nome: 'Nova Aprendiz', vinculo: 'aprendiz', salario: 120000, admissao: '2026-11-16', fim_contrato: '2027-11-15', instituicao: 'Entidade X' });
   assert.equal(ok.status, 201);
 
+  // a demonstração já fecha a folha do mês corrente: fechada não recalcula; reabre antes
+  assert.equal((await post('/api/rh/folhas/2026-11/calcular')).status, 409);
+  assert.equal((await post('/api/rh/folhas/2026-11/reabrir')).dados.status, 'aberta');
+
   const folha = (await post('/api/rh/folhas/2026-11/calcular')).dados;
   const item = folha.itens.find((i) => i.nome === 'Nova Aprendiz');
   assert.equal(item.memoria.diasTrabalhados, 15, 'admitida no dia 16 → 15 dias');
@@ -147,13 +151,23 @@ test('RH: aprendiz exige contrato de até 2 anos; folha fecha e lança no Financ
 
   const fechada = (await post('/api/rh/folhas/2026-11/fechar')).dados;
   assert.equal(fechada.status, 'fechada');
-  assert.equal(fechada.titulos.length, 4);
-  assert.equal(fechada.titulos.find((t) => t.descricao.startsWith('Salários')).valor, fechada.liquido);
+  const abertos = fechada.titulos.filter((t) => t.status === 'aberto');
+  const soma = (prefixo) => abertos.filter((t) => t.descricao.startsWith(prefixo)).reduce((x, t) => x + t.valor, 0);
+  // lançamentos separados por centro de custo, mas os totais batem com a folha
+  assert.ok(abertos.filter((t) => t.descricao.startsWith('Salários')).length > 1, 'um título de salários por centro de custo');
+  // a nova aprendiz não tem departamento → seus valores ficam num grupo sem centro de custo
+  assert.ok(abertos.some((t) => !t.centro_custo_id) && abertos.some((t) => t.centro_custo_id));
+  assert.equal(soma('Salários'), fechada.liquido);
+  assert.equal(soma('FGTS'), fechada.fgts);
+  assert.equal(soma('INSS'), fechada.inss);
+  assert.equal(soma('IRRF'), fechada.irrf);
   assert.equal((await post('/api/rh/folhas/2026-11/calcular')).status, 409);
 
   const reaberta = (await post('/api/rh/folhas/2026-11/reabrir')).dados;
   assert.equal(reaberta.status, 'aberta');
   assert.ok(reaberta.titulos.every((t) => t.status === 'cancelado'));
+  await post('/api/rh/folhas/2026-11/calcular');
+  await post('/api/rh/folhas/2026-11/fechar');
 });
 
 test('Processos: automação só roda com campos preenchidos e cria o registro no módulo', async () => {
