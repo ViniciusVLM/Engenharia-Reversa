@@ -41,7 +41,9 @@ export function graficoSaldo(pontos, { altura = 220, titulo = 'Saldo projetado' 
   }
   const passoX = Math.ceil(pontos.length / 6);
   pontos.forEach((p, i) => {
-    if (i % passoX !== 0 && i !== pontos.length - 1) return;
+    const ultimo = i === pontos.length - 1;
+    if (i % passoX !== 0 && !ultimo) return;
+    if (!ultimo && pontos.length - 1 - i < passoX * 0.6) return; // evita rótulo colado ao último
     const t = s('text', { x: x(i), y: altura - 6, 'text-anchor': i === 0 ? 'start' : i === pontos.length - 1 ? 'end' : 'middle' });
     t.textContent = fmt.dataCurta(p.data);
     eixo.append(t);
@@ -73,12 +75,12 @@ export function graficoSaldo(pontos, { altura = 220, titulo = 'Saldo projetado' 
     for (const el of [mira, marcador]) el.setAttribute('visibility', 'visible');
     mira.setAttribute('x1', x(i)); mira.setAttribute('x2', x(i));
     marcador.setAttribute('cx', x(i)); marcador.setAttribute('cy', y(p.saldo));
-    dica.replaceChildren(
+    dica.replaceChildren(...[
       h('b', null, fmt.data(p.data)),
       h('div', { class: 'linha-dica' }, h('span', null, 'Saldo'), h('span', null, fmt.moeda(p.saldo))),
       p.entradas ? h('div', { class: 'linha-dica' }, h('span', null, 'Entradas'), h('span', null, fmt.moeda(p.entradas))) : null,
       p.saidas ? h('div', { class: 'linha-dica' }, h('span', null, 'Saídas'), h('span', null, fmt.moeda(-p.saidas))) : null,
-    );
+    ].filter(Boolean));
     dica.classList.remove('oculto');
     const escala = r.width / largura;
     const esquerda = Math.min(Math.max(x(i) * escala, 80), r.width - 80);
