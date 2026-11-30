@@ -15,7 +15,7 @@ if (!db.um('SELECT id FROM usuarios LIMIT 1')) {
   if (process.env.ALICERCE_SEM_DEMO) {
     console.log('Banco vazio e ALICERCE_SEM_DEMO definido: crie o primeiro usuário com `npm run reset`.');
   } else {
-    console.log('Banco vazio — carregando empresa de demonstração...');
+    console.log('Banco vazio: carregando a empresa de demonstração...');
     popularDemo(db);
   }
 }

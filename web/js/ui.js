@@ -1,3 +1,5 @@
+import { ilustracao } from './ilustracoes.js';
+
 // Utilitários de interface: criação de elementos, formatação, modais, tabelas e formulários.
 
 export function h(tag, props, ...filhos) {
@@ -6,7 +8,12 @@ export function h(tag, props, ...filhos) {
     for (const [k, v] of Object.entries(props)) {
       if (v === null || v === undefined || v === false) continue;
       if (k === 'class') el.className = v;
-      else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+      else if (k === 'style' && typeof v === 'object') {
+        for (const [prop, valor] of Object.entries(v)) {
+          if (prop.startsWith('--')) el.style.setProperty(prop, valor); // variáveis CSS precisam de setProperty
+          else el.style[prop] = valor;
+        }
+      }
       else if (k === 'dataset') Object.assign(el.dataset, v);
       else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
       else if (k === 'html') el.innerHTML = v; // apenas para SVG de ícones estáticos
@@ -117,6 +124,14 @@ const ICONES = {
   cadeado: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
 };
 
+/** Ícone pequeno para usar no meio do texto (substitui emojis). */
+export function iconeInline(nome, rotulo) {
+  const svg = icone(nome);
+  svg.classList.add('icone-inline');
+  if (rotulo) { svg.removeAttribute('aria-hidden'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', rotulo); }
+  return svg;
+}
+
 export function icone(nome) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
@@ -141,7 +156,7 @@ export function toast(mensagem, tipo = 'ok') {
 export const carregando = () => h('div', { class: 'carregando' }, h('div', { class: 'girando', 'aria-label': 'Carregando' }));
 
 export function vazio(titulo, texto, acao) {
-  return h('div', { class: 'vazio' }, h('strong', null, titulo), texto && h('p', null, texto), acao);
+  return h('div', { class: 'vazio' }, ilustracao('vazio'), h('strong', null, titulo), texto && h('p', null, texto), acao);
 }
 
 export function erroView(e, tentarNovamente) {
@@ -232,7 +247,24 @@ export function formularioModal({ titulo, campos, rotulo = 'Salvar', enviar, lar
 
 // ------------------------------------------------------------------ estrutura de página
 
-export function cabecalho(titulo, { sub, acoes, trilha } = {}) {
+// rótulo de seção (estilo revista) acima do título das páginas iniciais de cada módulo
+const CHAPEUS = {
+  processos: 'Fluxos de trabalho', compras: 'Suprimentos', financeiro: 'Tesouraria', fiscal: 'Notas e tributos',
+  rh: 'Pessoas', gerencial: 'Controladoria', cadastros: 'Base de dados', ajustes: 'Sistema',
+};
+
+export function cabecalho(titulo, { sub, acoes, trilha, chapeu } = {}) {
+  const modulo = document.documentElement.dataset.modulo;
+  if (!trilha && modulo && (chapeu || CHAPEUS[modulo])) {
+    return h('div', { class: 'cabecalho banner' },
+      h('div', { class: 'banner-texto' },
+        h('span', { class: 'chapeu' }, chapeu ?? CHAPEUS[modulo]),
+        h('h1', null, titulo),
+        sub && h('p', { class: 'sub' }, sub)),
+      acoes && h('div', { class: 'acoes' }, acoes),
+      h('div', { class: 'banner-ilu' }, ilustracao(modulo)),
+    );
+  }
   return h('div', { class: 'cabecalho' },
     h('div', null,
       trilha && h('div', { class: 'trilha' }, trilha.map((t, i) => [i ? ' / ' : '', t.href ? h('a', { href: t.href }, t.rotulo) : t.rotulo])),
@@ -340,7 +372,7 @@ export function lerForm(form) {
  */
 export function editorItens({ produtos, itens = [], comPreco = false, precoPadrao = 'custo', aoMudar }) {
   const lista = h('div', { class: 'itens' });
-  const opcoes = produtos.map((p) => [p.id, `${p.codigo} — ${p.descricao}${p.estoque != null ? ` (estoque ${fmt.numero(p.estoque)})` : ''}`]);
+  const opcoes = produtos.map((p) => [p.id, `${p.codigo} · ${p.descricao}${p.estoque != null ? ` (estoque ${fmt.numero(p.estoque)})` : ''}`]);
 
   function linha(item = {}) {
     const sel = campo({ rotulo: 'Produto', nome: 'produto_id', tipo: 'select', opcoes, valor: item.produto_id });

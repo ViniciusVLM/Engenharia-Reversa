@@ -107,7 +107,7 @@ export function registrar(r) {
       where += ' AND (pr.codigo LIKE ? OR pr.descricao LIKE ?)';
       p.push(`%${query.busca}%`, `%${query.busca}%`);
     }
-    return db.todos(`SELECT pr.*, cb.codigo || ' — ' || cb.nome conta_contabil_nome FROM produtos pr
+    return db.todos(`SELECT pr.*, cb.codigo || ' · ' || cb.nome conta_contabil_nome FROM produtos pr
                      LEFT JOIN contas_contabeis cb ON cb.id = pr.conta_contabil_id WHERE ${where} ORDER BY pr.descricao`, ...p);
   });
   r.get('/api/produtos/:id', ({ db, params }) => {
@@ -145,7 +145,7 @@ export function registrar(r) {
 
   // Departamentos
   r.get('/api/departamentos', ({ db }) =>
-    db.todos(`SELECT d.*, cc.codigo || ' — ' || cc.nome centro_custo_nome,
+    db.todos(`SELECT d.*, cc.codigo || ' · ' || cc.nome centro_custo_nome,
                 (SELECT COUNT(*) FROM colaboradores c WHERE c.departamento_id = d.id AND c.status = 'ativo') colaboradores
               FROM departamentos d LEFT JOIN centros_custo cc ON cc.id = d.centro_custo_id ORDER BY d.nome`),
   );

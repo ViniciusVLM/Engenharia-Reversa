@@ -112,7 +112,7 @@ export async function novaNota(alvo) {
         });
         const t = s.totais;
         limpar(previa,
-          h('div', { class: 'fraco', style: { marginBottom: '8px' } }, `CFOP ${s.cfop} · ${s.natureza}${s.interestadual ? ` · interestadual (${s.parceiro.uf}) — ICMS 12%` : ''}`),
+          h('div', { class: 'fraco', style: { marginBottom: '8px' } }, `CFOP ${s.cfop} · ${s.natureza}${s.interestadual ? ` · interestadual (${s.parceiro.uf}), ICMS de 12%` : ''}`),
           h('ul', { class: 'lista-simples', style: { margin: '0 -18px' } },
             [['Produtos', t.valorProdutos], ['ICMS', t.valorIcms], ['IPI', t.valorIpi], ['PIS', t.valorPis], ['COFINS', t.valorCofins]]
               .map(([r, v]) => h('li', null, h('span', { class: 'mudo' }, r), h('span', { class: 'num' }, fmt.moeda(v)))),
@@ -164,14 +164,14 @@ export async function nota(alvo, { params, recarregar }) {
   }
   const chave = n.chave.replace(/(\d{4})/g, '$1 ').trim();
   alvo.append(
-    cabecalho(`NF ${n.numero}/${n.serie} — ${n.tipo === 'entrada' ? 'entrada' : 'saída'}`, { trilha: [{ rotulo: 'Fiscal', href: '#/fiscal' }], acoes }),
+    cabecalho(`NF ${n.numero}/${n.serie} de ${n.tipo === 'entrada' ? 'entrada' : 'saída'}`, { trilha: [{ rotulo: 'Fiscal', href: '#/fiscal' }], acoes }),
     h('div', { class: 'cartao' }, h('div', { class: 'cartao-corpo pilha' },
       h('dl', { class: 'dl' },
         h('div', null, h('dt', null, 'Situação'), h('dd', null, etiqueta(n.status))),
-        h('div', null, h('dt', null, n.tipo === 'entrada' ? 'Emitente (fornecedor)' : 'Destinatário (cliente)'), h('dd', null, `${n.parceiro_nome} — ${n.parceiro_uf}`)),
+        h('div', null, h('dt', null, n.tipo === 'entrada' ? 'Emitente (fornecedor)' : 'Destinatário (cliente)'), h('dd', null, `${n.parceiro_nome} (${n.parceiro_uf})`)),
         h('div', null, h('dt', null, 'CNPJ'), h('dd', null, n.parceiro_documento ?? '—')),
         h('div', null, h('dt', null, 'Emissão'), h('dd', null, fmt.data(n.emissao))),
-        h('div', null, h('dt', null, 'CFOP / natureza'), h('dd', null, `${n.cfop} — ${n.natureza}`)),
+        h('div', null, h('dt', null, 'CFOP / natureza'), h('dd', null, `${n.cfop} · ${n.natureza}`)),
         h('div', null, h('dt', null, 'Condição'), h('dd', null, `${n.condicao} dias`)),
         n.pedido_id ? h('div', null, h('dt', null, 'Pedido de compra'), h('dd', null, h('a', { href: `#/compras/pedidos/${n.pedido_id}` }, n.pedido_numero))) : null,
       ),

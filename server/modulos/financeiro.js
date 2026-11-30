@@ -93,8 +93,8 @@ export function baixarTitulo(db, tituloId, { contaId, data, valor }) {
 
 const SELECT_TITULO = `
   SELECT t.*, p.nome parceiro_nome, c.nome conta_nome,
-         cc.codigo || ' — ' || cc.nome centro_custo_nome, pr.codigo || ' — ' || pr.nome projeto_nome,
-         cb.codigo || ' — ' || cb.nome conta_contabil_nome,
+         cc.codigo || ' · ' || cc.nome centro_custo_nome, pr.codigo || ' · ' || pr.nome projeto_nome,
+         cb.codigo || ' · ' || cb.nome conta_contabil_nome,
          CASE WHEN t.status = 'aberto' AND t.vencimento < ? THEN 1 ELSE 0 END vencido
   FROM titulos t
   LEFT JOIN parceiros p ON p.id = t.parceiro_id

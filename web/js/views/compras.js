@@ -1,6 +1,6 @@
 import { get, post, sessao } from '../api.js';
 import {
-  h, limpar, fmt, icone, cabecalho, abas, tabela, etiqueta, campo, lerForm, editorItens, acao, toast, modal, formularioModal, hojeIso,
+  h, iconeInline, limpar, fmt, icone, cabecalho, abas, tabela, etiqueta, campo, lerForm, editorItens, acao, toast, modal, formularioModal, hojeIso,
 } from '../ui.js';
 
 /** append nativo transforma arrays e null em texto; aqui achatamos e descartamos vazios. */
@@ -12,8 +12,8 @@ const NIVEIS = { 1: 'Gestor', 2: 'Diretoria' };
 async function referenciasGerenciais() {
   const [centros, projetos] = await Promise.all([get('/api/centros-custo'), get('/api/projetos')]);
   return {
-    centros: centros.map((c) => [c.id, `${c.codigo} — ${c.nome}`]),
-    projetos: projetos.map((p) => [p.id, `${p.codigo} — ${p.nome}`]),
+    centros: centros.map((c) => [c.id, `${c.codigo} · ${c.nome}`]),
+    projetos: projetos.map((p) => [p.id, `${p.codigo} · ${p.nome}`]),
   };
 }
 
@@ -83,7 +83,7 @@ export async function inicio(alvo, { query }) {
           { titulo: 'CC', valor: (s) => s.centro_custo_codigo ?? '—' },
           { titulo: 'Estimado', num: true, valor: (s) => fmt.moeda(s.estimado) },
           { titulo: 'Aprovação', valor: (s) => h('span', { class: s.status === 'pendente' ? '' : 'fraco' }, rotuloNivel(s)) },
-          { titulo: 'Status', valor: (s) => [etiqueta(s.status), s.origem_card_id ? h('span', { class: 'fraco', title: 'Criada por automação de processo' }, ' ⚡') : null] },
+          { titulo: 'Status', valor: (s) => [etiqueta(s.status), s.origem_card_id ? h('span', { class: 'fraco', title: 'Criada por automação de processo' }, ' ', iconeInline('raio', 'Criada por automação')) : null] },
         ],
       })),
     ];
@@ -153,10 +153,10 @@ function linhaDoTempoAlcadas(s) {
       estado = '';
       texto = [s.status === 'reprovada' ? 'Não chegou a este nível' : 'Próximo nível'];
     }
-    const simbolo = estado === 'ok' ? '✓' : estado === 'erro' ? '✕' : estado === 'aviso' ? '…' : String(nivel);
+    const simbolo = estado === 'ok' ? iconeInline('check') : estado === 'erro' ? iconeInline('fechar') : estado === 'aviso' ? '…' : String(nivel);
     passos.push(h('li', { class: `alcada-passo ${estado}` },
       h('span', { class: 'alcada-marca', 'aria-hidden': 'true' }, simbolo),
-      h('div', null, h('b', null, `Nível ${nivel} — ${NIVEIS[nivel] ?? ''}`), h('div', { class: 'mudo' }, ...texto))));
+      h('div', null, h('b', null, `Nível ${nivel} · ${NIVEIS[nivel] ?? ''}`), h('div', { class: 'mudo' }, ...texto))));
   }
   return h('ol', { class: 'alcada-linha', 'aria-label': 'Aprovações por alçada' }, passos);
 }
@@ -180,7 +180,7 @@ export async function solicitacao(alvo, { params, recarregar }) {
           enviar: async (v) => { await post(`/api/compras/solicitacoes/${s.id}/reprovar`, v); toast('Solicitação reprovada.'); recarregar(); },
         }) }, 'Reprovar'),
         h('button', { class: 'btn primario', onclick: () => formularioModal({
-          titulo: `Aprovar nível ${proximo} — ${NIVEIS[proximo]}`,
+          titulo: `Aprovar nível ${proximo} (${NIVEIS[proximo]})`,
           campos: [
             h('p', { class: 'campo largo' }, `${s.numero} · estimado ${fmt.moeda(s.estimado)}${s.niveis > proximo ? ' · depois segue para a diretoria' : ''}`),
             campo({ rotulo: 'Comentário (opcional)', nome: 'comentario', tipo: 'textarea', largo: true }),
@@ -207,7 +207,7 @@ export async function solicitacao(alvo, { params, recarregar }) {
           h('div', null, h('dt', null, 'Projeto'), h('dd', null, s.projeto_nome ?? '—')),
           h('div', null, h('dt', null, 'Criada em'), h('dd', null, fmt.dataHora(s.criado_em))),
           h('div', null, h('dt', null, 'Valor estimado'), h('dd', null, fmt.moeda(s.estimado))),
-          s.origem_card_id ? h('div', null, h('dt', null, 'Origem'), h('dd', null, '⚡ Automação de processo')) : null,
+          s.origem_card_id ? h('div', null, h('dt', null, 'Origem'), h('dd', null, iconeInline('raio'), ' Automação de processo')) : null,
         ),
         s.justificativa ? h('div', null, h('div', { class: 'fraco' }, 'Justificativa'), h('p', null, s.justificativa)) : null,
         s.motivo && s.status === 'reprovada' ? h('div', { class: 'aviso-caixa erro' }, h('b', null, 'Motivo da reprovação: '), s.motivo) : null,
@@ -273,7 +273,7 @@ export async function novoPedido(alvo) {
     if (p) location.hash = `#/compras/pedidos/${p.id}`;
   };
   anexar(alvo, 
-    cabecalho('Pedido de compra direto', { trilha: [{ rotulo: 'Compras', href: '#/compras?aba=pedidos' }], sub: 'Sem solicitação prévia — use para compras recorrentes.' }),
+    cabecalho('Pedido de compra direto', { trilha: [{ rotulo: 'Compras', href: '#/compras?aba=pedidos' }], sub: 'Sem solicitação prévia. Use para compras recorrentes.' }),
     h('div', { class: 'cartao' }, h('div', { class: 'cartao-corpo pilha' }, form, h('h3', null, 'Itens'), itens.el,
       h('div', { class: 'form-acoes' }, h('a', { class: 'btn', href: '#/compras?aba=pedidos' }, 'Cancelar'), criar))),
   );

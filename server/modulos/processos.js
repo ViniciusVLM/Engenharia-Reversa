@@ -94,7 +94,7 @@ export const ACOES = {
         departamentoId: numeroOuNulo(p.departamento),
         centroCustoId: numeroOuNulo(p.centro_custo),
         projetoId: numeroOuNulo(p.projeto),
-        justificativa: p.justificativa ?? `Gerada pelo card #${card.id} — ${card.titulo}`,
+        justificativa: p.justificativa ?? `Gerada pelo card #${card.id}: ${card.titulo}`,
         itens: [{ produto_id: p.produto, quantidade: p.quantidade }],
         origemCardId: card.id,
       });
@@ -370,7 +370,7 @@ export function criarPipe(db, { nome, descricao, cor, fases }) {
     const id = db.executar(
       'INSERT INTO pipes (nome, descricao, cor) VALUES (?, ?, ?)',
       v.texto(nome, 'Nome', { obrigatorio: true, max: 80 }), v.texto(descricao, 'Descrição', { max: 300 }),
-      /^#[0-9a-f]{6}$/i.test(cor ?? '') ? cor : '#4f46e5',
+      /^#[0-9a-f]{6}$/i.test(cor ?? '') ? cor : '#f15060',
     ).id;
     nomes.forEach((n, i) =>
       db.executar('INSERT INTO fases (pipe_id, nome, ordem, concluida) VALUES (?, ?, ?, ?)', id, v.texto(n, 'Fase', { obrigatorio: true, max: 60 }), i, i === nomes.length - 1),
@@ -516,7 +516,7 @@ export function registrar(r) {
     const { alteracoes } = db.executar(
       'UPDATE pipes SET nome = ?, descricao = ?, cor = ? WHERE id = ?',
       v.texto(corpo.nome, 'Nome', { obrigatorio: true, max: 80 }), v.texto(corpo.descricao, 'Descrição', { max: 300 }),
-      /^#[0-9a-f]{6}$/i.test(corpo.cor ?? '') ? corpo.cor : '#4f46e5', Number(params.id),
+      /^#[0-9a-f]{6}$/i.test(corpo.cor ?? '') ? corpo.cor : '#f15060', Number(params.id),
     );
     if (!alteracoes) throw naoEncontrado('Pipe');
     return detalharPipe(db, Number(params.id));

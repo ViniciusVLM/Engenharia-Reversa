@@ -91,8 +91,8 @@ export function buscar(db, termo, usuario) {
     `SELECT id, nome, cargo FROM colaboradores WHERE nome LIKE ? OR cargo LIKE ? LIMIT 5`, t, t,
   ).map((c) => ({ titulo: c.nome, detalhe: c.cargo ?? '', link: pode(usuario, 'ver_salarios') ? `#/rh/colaboradores/${c.id}` : '#/rh' })));
   grupo('Projetos e centros de custo', [
-    ...db.todos(`SELECT codigo, nome FROM projetos WHERE codigo LIKE ? OR nome LIKE ? LIMIT 4`, t, t).map((p) => ({ titulo: `${p.codigo} — ${p.nome}`, detalhe: 'Projeto', link: '#/gerencial?aba=projetos' })),
-    ...db.todos(`SELECT codigo, nome FROM centros_custo WHERE codigo LIKE ? OR nome LIKE ? LIMIT 4`, t, t).map((c) => ({ titulo: `${c.codigo} — ${c.nome}`, detalhe: 'Centro de custo', link: '#/gerencial' })),
+    ...db.todos(`SELECT codigo, nome FROM projetos WHERE codigo LIKE ? OR nome LIKE ? LIMIT 4`, t, t).map((p) => ({ titulo: `${p.codigo} · ${p.nome}`, detalhe: 'Projeto', link: '#/gerencial?aba=projetos' })),
+    ...db.todos(`SELECT codigo, nome FROM centros_custo WHERE codigo LIKE ? OR nome LIKE ? LIMIT 4`, t, t).map((c) => ({ titulo: `${c.codigo} · ${c.nome}`, detalhe: 'Centro de custo', link: '#/gerencial' })),
   ]);
   return grupos;
 }
