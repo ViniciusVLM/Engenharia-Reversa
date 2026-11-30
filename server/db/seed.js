@@ -265,6 +265,7 @@ export function popularDemo(db) {
     });
     const fs = Object.fromEntries(db.todos('SELECT * FROM fases WHERE pipe_id = ? ORDER BY ordem', pSrv).map((x) => [x.nome, x.id]));
     db.executar('UPDATE fases SET concluida = 1, cancelamento = 1 WHERE id = ?', fs.Cancelado);
+    db.executar('UPDATE fases SET concluida = 1 WHERE id = ?', fs['Concluído']);
     const destinos = (de, para) => db.executar('UPDATE fases SET destinos = ? WHERE id = ?', JSON.stringify(para.map((n) => fs[n])), fs[de]);
     destinos('Solicitação', ['Aprovação do gestor', 'Cancelado']);
     destinos('Aprovação do gestor', ['Jurídico', 'Solicitação', 'Cancelado']);

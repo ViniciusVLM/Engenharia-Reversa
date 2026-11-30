@@ -206,6 +206,9 @@ async function rotear() {
   atualizarPendencias();
 
   const alvo = h('div');
+  // append nativo transforma null em texto "null" e listas em "[object ...]": filtra e achata
+  const appendNativo = alvo.append.bind(alvo);
+  alvo.append = (...filhos) => appendNativo(...filhos.flat(Infinity).filter((f) => f !== null && f !== undefined && f !== false));
   try {
     const modulo = await import(`./views/${rota.mod}.js`);
     await modulo[rota.fn](alvo, { params: rota.m.slice(1), query, recarregar: rotear });

@@ -1,19 +1,25 @@
-import { get, post, put } from '../api.js';
+import { get, post, put, sessao } from '../api.js';
 import {
   h, limpar, fmt, icone, cabecalho, abas, tabela, etiqueta, campo, lerForm, acao, toast, modal, formularioModal, confirmar, kpi, hojeIso,
 } from '../ui.js';
+
+/** append nativo transforma arrays e null em texto; aqui achatamos e descartamos vazios. */
+const anexar = (alvo, ...nos) => alvo.append(...nos.flat(Infinity).filter((n) => n !== null && n !== undefined && n !== false));
 
 const ABAS = [{ id: 'colaboradores', rotulo: 'Colaboradores' }, { id: 'folha', rotulo: 'Folha de pagamento' }, { id: 'simulador', rotulo: 'Simulador de salário' }];
 const VINCULOS = [['clt', 'CLT'], ['aprendiz', 'Jovem aprendiz'], ['estagiario', 'Estagiário']];
 
 export async function inicio(alvo, ctx) {
-  const aba = ctx.query.aba ?? 'colaboradores';
-  alvo.append(
+  const salarios = sessao.pode('ver_salarios');
+  const itens = salarios ? ABAS : ABAS.filter((a) => a.id !== 'folha');
+  const aba = itens.some((a) => a.id === ctx.query.aba) ? ctx.query.aba : 'colaboradores';
+  anexar(alvo, 
     cabecalho('RH', {
       sub: 'Colaboradores CLT, jovens aprendizes e estagiários, com folha integrada ao Financeiro.',
-      acoes: [h('a', { class: 'btn primario', href: '#/rh/colaboradores/novo' }, icone('novo'), 'Admitir colaborador')],
+      acoes: salarios ? [h('a', { class: 'btn primario', href: '#/rh/colaboradores/novo' }, icone('novo'), 'Admitir colaborador')] : null,
     }),
-    abas('#/rh', ABAS, aba),
+    abas('#/rh', itens, aba),
+    salarios ? null : h('p', { class: 'fraco', style: { marginBottom: '12px' } }, icone('cadeado'), ' Seu perfil não vê salários nem a folha de pagamento.'),
   );
   if (aba === 'folha') return folhas(alvo);
   if (aba === 'simulador') return simulador(alvo);
@@ -34,7 +40,7 @@ async function colaboradores(alvo, { query }) {
   const fVinculo = campo({ rotulo: 'Vínculo', nome: 'vinculo', tipo: 'select', valor: vinculo, vazioRotulo: 'Todos', opcoes: VINCULOS });
   fVinculo.querySelector('select').addEventListener('change', (e) => navegar({ vinculo: e.target.value }));
 
-  alvo.append(
+  anexar(alvo, 
     alertas.length
       ? h('div', { class: 'aviso-caixa atencao', style: { marginBottom: '16px' } },
           h('b', null, 'Contratos de aprendizagem/estágio terminando: '),
@@ -51,7 +57,7 @@ async function colaboradores(alvo, { query }) {
         { titulo: 'Departamento', valor: (c) => c.departamento_nome ?? '—' },
         { titulo: 'Admissão', valor: (c) => fmt.data(c.admissao) },
         { titulo: 'Fim do contrato', valor: (c) => (c.fim_contrato ? fmt.data(c.fim_contrato) : '—') },
-        { titulo: 'Salário / bolsa', num: true, valor: (c) => fmt.moeda(c.salario) },
+        ...(sessao.pode('ver_salarios') ? [{ titulo: 'Salário / bolsa', num: true, valor: (c) => fmt.moeda(c.salario) }] : []),
         { titulo: 'Situação', valor: (c) => etiqueta(c.status) },
       ],
     })),
@@ -93,7 +99,7 @@ export async function novoColaborador(alvo) {
     const r = await acao(salvar, () => post('/api/rh/colaboradores', lerForm(form)), 'Colaborador admitido.');
     if (r) location.hash = `#/rh/colaboradores/${r.id}`;
   };
-  alvo.append(
+  anexar(alvo, 
     cabecalho('Admitir colaborador', { trilha: [{ rotulo: 'RH', href: '#/rh' }] }),
     h('div', { class: 'cartao' }, h('div', { class: 'cartao-corpo pilha' }, form,
       h('div', { class: 'form-acoes' }, h('a', { class: 'btn', href: '#/rh' }, 'Cancelar'), salvar))),
@@ -117,11 +123,11 @@ export async function colaborador(alvo, { params, recarregar }) {
   });
   const diasFim = c.fim_contrato ? Math.round((Date.parse(c.fim_contrato) - Date.parse(hojeIso())) / 86400000) : null;
 
-  alvo.append(
+  anexar(alvo, 
     cabecalho(c.nome, {
       trilha: [{ rotulo: 'RH', href: '#/rh' }],
       sub: [c.cargo, c.departamento_nome].filter(Boolean).join(' · '),
-      acoes: c.status === 'ativo' ? [h('button', { class: 'btn perigo', onclick: desligar }, 'Desligar'), h('button', { class: 'btn primario', onclick: editar }, 'Editar')] : null,
+      acoes: c.status === 'ativo' && sessao.pode('ver_salarios') ? [h('button', { class: 'btn perigo', onclick: desligar }, 'Desligar'), h('button', { class: 'btn primario', onclick: editar }, 'Editar')] : null,
     }),
     c.status === 'ativo' && diasFim !== null && diasFim <= 60
       ? h('div', { class: 'aviso-caixa atencao', style: { marginBottom: '16px' } },
@@ -130,7 +136,7 @@ export async function colaborador(alvo, { params, recarregar }) {
     h('div', { class: 'cartao' }, h('div', { class: 'cartao-corpo' }, h('dl', { class: 'dl' },
       h('div', null, h('dt', null, 'Situação'), h('dd', null, etiqueta(c.status), c.desligamento ? ` em ${fmt.data(c.desligamento)}` : '')),
       h('div', null, h('dt', null, 'Vínculo'), h('dd', null, etiqueta(c.vinculo))),
-      h('div', null, h('dt', null, c.vinculo === 'estagiario' ? 'Bolsa' : 'Salário'), h('dd', null, fmt.moeda(c.salario))),
+      c.salario != null ? h('div', null, h('dt', null, c.vinculo === 'estagiario' ? 'Bolsa' : 'Salário'), h('dd', null, fmt.moeda(c.salario))) : null,
       h('div', null, h('dt', null, 'Admissão'), h('dd', null, fmt.data(c.admissao))),
       c.fim_contrato ? h('div', null, h('dt', null, 'Fim do contrato'), h('dd', null, fmt.data(c.fim_contrato))) : null,
       c.instituicao ? h('div', null, h('dt', null, c.vinculo === 'aprendiz' ? 'Entidade formadora' : 'Instituição de ensino'), h('dd', null, c.instituicao)) : null,
@@ -139,7 +145,7 @@ export async function colaborador(alvo, { params, recarregar }) {
       c.cpf ? h('div', null, h('dt', null, 'CPF'), h('dd', null, `***.${c.cpf.replace(/\D/g, '').slice(3, 6)}.***-**`)) : null,
       c.origem_card_id ? h('div', null, h('dt', null, 'Origem'), h('dd', null, '⚡ Admitido por processo')) : null,
     ))),
-    h('div', { class: 'cartao', style: { marginTop: '16px' } },
+    !sessao.pode('ver_salarios') ? null : h('div', { class: 'cartao', style: { marginTop: '16px' } },
       h('div', { class: 'cartao-topo' }, h('h2', null, 'Holerites')),
       tabela({
         linhas: c.holerites,
@@ -161,7 +167,7 @@ export async function colaborador(alvo, { params, recarregar }) {
 async function folhas(alvo) {
   const lista = await get('/api/rh/folhas');
   const comp = h('input', { class: 'entrada', type: 'month', value: hojeIso().slice(0, 7), 'aria-label': 'Competência' });
-  alvo.append(
+  anexar(alvo, 
     h('div', { class: 'filtros' },
       h('label', { class: 'campo' }, h('span', null, 'Abrir competência'), comp),
       h('button', { class: 'btn primario', style: { alignSelf: 'end' }, onclick: () => comp.value && (location.hash = `#/rh/folha/${comp.value}`) }, 'Abrir folha')),
@@ -186,20 +192,21 @@ export async function folha(alvo, { params, recarregar }) {
   const comp = params[0];
   const f = await get(`/api/rh/folhas/${comp}`);
   const acoes = [];
-  if (f.status !== 'fechada') {
+  const podeFechar = sessao.pode('fechar_folha');
+  if (podeFechar && f.status !== 'fechada') {
     const calcular = h('button', { class: 'btn' }, f.status === 'nao_calculada' ? 'Calcular folha' : 'Recalcular');
     calcular.onclick = async () => (await acao(calcular, () => post(`/api/rh/folhas/${comp}/calcular`), 'Folha calculada.')) && recarregar();
     acoes.push(calcular);
   }
-  if (f.status === 'aberta') {
+  if (podeFechar && f.status === 'aberta') {
     const fechar = h('button', { class: 'btn primario' }, 'Fechar e lançar no Financeiro');
     fechar.onclick = async () => {
-      if (!(await confirmar(`Fechar a folha de ${fmt.competencia(comp)}? Serão lançadas contas a pagar de salários (${fmt.moeda(f.liquido)}), FGTS, INSS e IRRF.`))) return;
+      if (!(await confirmar(`Fechar a folha de ${fmt.competencia(comp)}? Serão lançadas contas a pagar de salários (${fmt.moeda(f.liquido)}), FGTS, INSS e IRRF, separadas por centro de custo.`))) return;
       if (await acao(fechar, () => post(`/api/rh/folhas/${comp}/fechar`), 'Folha fechada e lançada no Financeiro.')) recarregar();
     };
     acoes.push(fechar);
   }
-  if (f.status === 'fechada') {
+  if (podeFechar && f.status === 'fechada') {
     const reabrir = h('button', { class: 'btn' }, 'Reabrir');
     reabrir.onclick = async () => {
       if (!(await confirmar('Reabrir a folha? As contas a pagar geradas (ainda não pagas) serão canceladas.'))) return;
@@ -208,14 +215,14 @@ export async function folha(alvo, { params, recarregar }) {
     acoes.push(reabrir);
   }
 
-  alvo.append(
+  anexar(alvo, 
     cabecalho(`Folha de ${fmt.competencia(comp)}`, { trilha: [{ rotulo: 'RH', href: '#/rh?aba=folha' }], sub: h('span', null, 'Situação: ', etiqueta(f.status)), acoes }),
   );
   if (f.status === 'nao_calculada') {
-    alvo.append(h('div', { class: 'cartao' }, h('div', { class: 'vazio' }, h('strong', null, 'Folha ainda não calculada'), h('p', null, 'Calcule para gerar os holerites de todos os colaboradores ativos na competência.'))));
+    anexar(alvo, h('div', { class: 'cartao' }, h('div', { class: 'vazio' }, h('strong', null, 'Folha ainda não calculada'), h('p', null, 'Calcule para gerar os holerites de todos os colaboradores ativos na competência.'))));
     return;
   }
-  alvo.append(
+  anexar(alvo, 
     h('div', { class: 'grade grade-4', style: { marginBottom: '16px' } },
       kpi({ rotulo: 'Salários e bolsas (bruto)', valor: fmt.moeda(f.bruto), detalhe: `${f.itens.length} colaborador(es)` }),
       kpi({ rotulo: 'Líquido a pagar', valor: fmt.moeda(f.liquido) }),
@@ -240,7 +247,7 @@ export async function folha(alvo, { params, recarregar }) {
       })),
     f.titulos.length
       ? h('div', { class: 'cartao', style: { marginTop: '16px' } },
-          h('div', { class: 'cartao-topo' }, h('h2', null, 'Lançamentos no Financeiro'), h('a', { href: '#/financeiro?aba=pagar&status=todos' }, 'Abrir')),
+          h('div', { class: 'cartao-topo' }, h('h2', null, 'Lançamentos no Financeiro'), h('span', { class: 'fraco' }, 'Separados por centro de custo do departamento'), h('a', { href: '#/financeiro?aba=pagar&status=todos' }, 'Abrir')),
           tabela({
             linhas: f.titulos,
             colunas: [
@@ -296,7 +303,7 @@ async function simulador(alvo) {
       limpar(resultado, h('p', { class: 'erro-txt' }, e.message));
     }
   }
-  alvo.append(h('div', { class: 'grade grade-2' },
+  anexar(alvo, h('div', { class: 'grade grade-2' },
     h('div', { class: 'cartao' }, h('div', { class: 'cartao-topo' }, h('h2', null, 'Dados')), h('div', { class: 'cartao-corpo' }, form)),
     h('div', { class: 'cartao' }, h('div', { class: 'cartao-topo' }, h('h2', null, 'Resultado')), h('div', { class: 'cartao-corpo' }, resultado)),
   ));

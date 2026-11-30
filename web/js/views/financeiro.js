@@ -4,6 +4,9 @@ import {
 } from '../ui.js';
 import { graficoSaldo } from '../grafico.js';
 
+/** append nativo transforma arrays e null em texto; aqui achatamos e descartamos vazios. */
+const anexar = (alvo, ...nos) => alvo.append(...nos.flat(Infinity).filter((n) => n !== null && n !== undefined && n !== false));
+
 const ABAS = [
   { id: 'pagar', rotulo: 'Contas a pagar' },
   { id: 'receber', rotulo: 'Contas a receber' },
@@ -16,7 +19,7 @@ const ROTULO_CAT = Object.fromEntries(CATEGORIAS);
 export async function inicio(alvo, ctx) {
   const aba = ctx.query.aba ?? 'pagar';
   const resumo = await get('/api/financeiro/resumo');
-  alvo.append(
+  anexar(alvo, 
     cabecalho('Financeiro', {
       sub: 'Títulos gerados por notas, folha e apuração aparecem aqui automaticamente.',
       acoes: aba === 'pagar' || aba === 'receber'
@@ -39,16 +42,21 @@ export async function inicio(alvo, ctx) {
 async function titulos(alvo, tipo, { query, recarregar }) {
   const status = query.status ?? 'aberto';
   const busca = query.busca ?? '';
-  const [lista, contasBancarias] = await Promise.all([
-    get('/api/financeiro/titulos', { tipo, status: status === 'todos' ? '' : status, busca }),
+  const centro = query.centro_custo_id ?? '';
+  const [lista, contasBancarias, centros] = await Promise.all([
+    get('/api/financeiro/titulos', { tipo, status: status === 'todos' ? '' : status, busca, centro_custo_id: centro }),
     get('/api/financeiro/contas'),
+    get('/api/centros-custo'),
   ]);
 
   const navegar = (mudanca) => {
-    const q = new URLSearchParams({ aba: tipo, status, busca, ...mudanca });
-    if (!q.get('busca')) q.delete('busca');
+    const q = new URLSearchParams({ aba: tipo, status, busca, centro_custo_id: centro, ...mudanca });
+    for (const [k, v] of [...q]) if (!v) q.delete(k);
     location.hash = `#/financeiro?${q}`;
   };
+  const filtroCentro = campo({ rotulo: 'Centro de custo', nome: 'centro_custo_id', tipo: 'select', valor: centro, vazioRotulo: 'Todos',
+    opcoes: centros.map((c) => [c.id, `${c.codigo} — ${c.nome}`]) });
+  filtroCentro.querySelector('select').addEventListener('change', (e) => navegar({ centro_custo_id: e.target.value }));
   const filtroStatus = campo({ rotulo: 'Situação', nome: 'status', tipo: 'select', valor: status, vazioRotulo: null,
     opcoes: [['aberto', 'Em aberto'], ['vencido', 'Vencidos'], ['pago', tipo === 'pagar' ? 'Pagos' : 'Recebidos'], ['cancelado', 'Cancelados'], ['todos', 'Todos']] });
   filtroStatus.querySelector('select').addEventListener('change', (e) => navegar({ status: e.target.value }));
@@ -84,15 +92,20 @@ async function titulos(alvo, tipo, { query, recarregar }) {
     return h('span', { class: 'fraco' }, 'Manual');
   };
 
-  alvo.append(
-    h('div', { class: 'filtros' }, filtroStatus, h('label', { class: 'campo busca' }, h('span', null, 'Buscar'), campoBusca)),
+  anexar(alvo, 
+    h('div', { class: 'filtros' }, filtroStatus, filtroCentro, h('label', { class: 'campo busca' }, h('span', null, 'Buscar'), campoBusca)),
     h('div', { class: 'cartao' }, tabela({
       linhas: lista,
       vazioTexto: 'Nenhum título nesta situação.',
       rodape: ['Total', '', '', '', '', fmt.moeda(total), '', ''],
       colunas: [
         { titulo: 'Vencimento', valor: (t) => h('span', { class: t.vencido ? 'erro-txt' : '' }, fmt.data(t.vencimento)) },
-        { titulo: 'Descrição', valor: (t) => h('div', null, h('div', { class: 'principal-txt' }, t.descricao), t.parceiro_nome ? h('div', { class: 'fraco' }, t.parceiro_nome) : null) },
+        { titulo: 'Descrição', valor: (t) => h('div', null,
+          h('div', { class: 'principal-txt' }, t.descricao),
+          t.parceiro_nome ? h('div', { class: 'fraco' }, t.parceiro_nome) : null,
+          t.centro_custo_nome || t.projeto_nome
+            ? h('div', { class: 'fraco' }, [t.centro_custo_nome && `CC ${t.centro_custo_nome}`, t.projeto_nome && `Projeto ${t.projeto_nome}`].filter(Boolean).join(' · '))
+            : null) },
         { titulo: 'Categoria', valor: (t) => ROTULO_CAT[t.categoria] ?? t.categoria },
         { titulo: 'Origem', valor: origemLink },
         { titulo: 'Parcela', valor: (t) => t.parcela },
@@ -113,7 +126,10 @@ async function titulos(alvo, tipo, { query, recarregar }) {
 }
 
 function novoTitulo(tipo, recarregar) {
-  get('/api/parceiros', { tipo: tipo === 'pagar' ? 'fornecedor' : 'cliente' }).then((parceiros) => formularioModal({
+  Promise.all([
+    get('/api/parceiros', { tipo: tipo === 'pagar' ? 'fornecedor' : 'cliente' }),
+    get('/api/centros-custo'), get('/api/projetos'), get('/api/contas-contabeis'),
+  ]).then(([parceiros, centros, projetos, contasContabeis]) => formularioModal({
     titulo: tipo === 'pagar' ? 'Nova conta a pagar' : 'Nova conta a receber',
     campos: [
       campo({ rotulo: 'Descrição', nome: 'descricao', obrigatorio: true, largo: true }),
@@ -122,6 +138,11 @@ function novoTitulo(tipo, recarregar) {
       campo({ rotulo: 'Categoria', nome: 'categoria', tipo: 'select', opcoes: CATEGORIAS, valor: 'outros', vazioRotulo: null }),
       campo({ rotulo: tipo === 'pagar' ? 'Fornecedor' : 'Cliente', nome: 'parceiro_id', tipo: 'select', opcoes: parceiros.map((p) => [p.id, p.nome]), vazioRotulo: 'Nenhum' }),
       campo({ rotulo: 'Parcelas mensais', nome: 'parcelas', tipo: 'number', valor: 1, attrs: { min: '1', max: '48' }, ajuda: 'Divide o valor em parcelas a cada 30 dias.' }),
+      campo({ rotulo: 'Centro de custo', nome: 'centro_custo_id', tipo: 'select', vazioRotulo: 'Nenhum', opcoes: centros.map((c) => [c.id, `${c.codigo} — ${c.nome}`]) }),
+      campo({ rotulo: 'Projeto', nome: 'projeto_id', tipo: 'select', vazioRotulo: 'Nenhum', opcoes: projetos.map((p) => [p.id, `${p.codigo} — ${p.nome}`]) }),
+      campo({ rotulo: 'Conta contábil', nome: 'conta_contabil_id', tipo: 'select', vazioRotulo: 'Não classificar',
+        opcoes: contasContabeis.filter((c) => (tipo === 'pagar' ? c.tipo !== 'receita' : c.tipo === 'receita')).map((c) => [c.id, `${c.codigo} — ${c.nome}`]),
+        ajuda: 'Usada na DRE gerencial.' }),
     ],
     rotulo: 'Lançar',
     enviar: async (v) => { await post('/api/financeiro/titulos', { ...v, tipo }); toast('Título lançado.'); recarregar(); },
@@ -131,7 +152,7 @@ function novoTitulo(tipo, recarregar) {
 async function fluxo(alvo) {
   const f = await get('/api/financeiro/fluxo', { dias: 60 });
   const comMovimento = f.serie.filter((d) => d.entradas || d.saidas);
-  alvo.append(
+  anexar(alvo, 
     f.atrasados.pagar || f.atrasados.receber
       ? h('div', { class: 'aviso-caixa atencao', style: { marginBottom: '16px' } },
           `Fora da projeção: ${fmt.moeda(f.atrasados.receber)} a receber em atraso e ${fmt.moeda(f.atrasados.pagar)} a pagar vencidos.`)
@@ -169,7 +190,7 @@ async function contas(alvo, { recarregar }) {
     rotulo: 'Criar conta',
     enviar: async (v) => { await post('/api/financeiro/contas', v); toast('Conta criada.'); recarregar(); },
   });
-  alvo.append(
+  anexar(alvo, 
     h('div', { class: 'filtros' }, h('button', { class: 'btn', onclick: nova }, icone('novo'), 'Nova conta')),
     h('div', { class: 'cartao' }, tabela({
       linhas: lista,
@@ -187,7 +208,7 @@ async function contas(alvo, { recarregar }) {
 
 export async function extrato(alvo, { params }) {
   const e = await get('/api/financeiro/extrato', { conta_id: params[0] });
-  alvo.append(
+  anexar(alvo, 
     cabecalho(`Extrato · ${e.conta.nome}`, {
       trilha: [{ rotulo: 'Financeiro', href: '#/financeiro?aba=contas' }],
       sub: `Saldo inicial ${fmt.moeda(e.conta.saldo_inicial)} · saldo atual ${fmt.moeda(e.conta.saldo)}`,
