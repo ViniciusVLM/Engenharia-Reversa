@@ -3,9 +3,13 @@ import { naoEncontrado, conflito, invalido } from '../lib/http.js';
 import { hoje, competenciaAnterior, diaDoMesSeguinte, ultimoDiaDaCompetencia } from '../lib/datas.js';
 import { calcularNota, cfop, natureza, chaveSimulada } from '../dominio/impostos.js';
 import { empresa } from './cadastros.js';
+import { exigir } from '../lib/permissoes.js';
 import { gerarParcelas, cancelarTitulosDaOrigem, criarTitulo } from './financeiro.js';
 
 const TRIBUTOS = ['icms', 'ipi', 'pis', 'cofins'];
+
+/** Contas contábeis usadas nos lançamentos automáticos (definidas em Cadastros → Plano de contas). */
+export const contasPadrao = (db) => db.config('contas_padrao', {});
 
 /** Prepara itens (busca produto, aplica preço padrão) e calcula os tributos. Não grava nada. */
 export function simularNota(db, { tipo, parceiroId, itens }) {
@@ -44,7 +48,7 @@ export function simularNota(db, { tipo, parceiroId, itens }) {
  * Emite uma nota (simulada): grava, movimenta estoque e gera títulos no Financeiro.
  * Entrada → contas a pagar (compras). Saída → contas a receber (vendas).
  */
-export function emitirNota(db, { tipo, parceiroId, itens, condicao = '30', emissao = hoje(), pedidoId = null, numero = null }) {
+export function emitirNota(db, { tipo, parceiroId, itens, condicao = '30', emissao = hoje(), pedidoId = null, numero = null, classificacao = {} }) {
   const cond = v.condicaoPagamento(condicao);
   const sim = simularNota(db, { tipo, parceiroId, itens });
 
@@ -92,6 +96,9 @@ export function emitirNota(db, { tipo, parceiroId, itens, condicao = '30', emiss
       valor: t.valorTotal,
       dataBase: emissao,
       dias: cond.dias,
+      competencia: emissao.slice(0, 7),
+      ...classificacao,
+      contaContabilId: classificacao.contaContabilId ?? (tipo === 'saida' ? contasPadrao(db).receitaVendas : null),
     });
     return notaId;
   });
@@ -208,7 +215,8 @@ export function registrar(r) {
 
   r.get('/api/fiscal/apuracao', ({ db, query }) => apurar(db, v.competencia(query.competencia ?? hoje().slice(0, 7))));
 
-  r.post('/api/fiscal/apuracao/:competencia/gerar', ({ db, params }) => {
+  r.post('/api/fiscal/apuracao/:competencia/gerar', ({ db, params, usuario }) => {
+    exigir(usuario, 'fechar_apuracao');
     const comp = v.competencia(params.competencia);
     gerarApuracao(db, comp);
     return apurar(db, comp);
@@ -230,6 +238,8 @@ export function gerarApuracao(db, comp) {
         origem: 'apuracao',
         valor: t.aRecolher,
         vencimento: diaDoMesSeguinte(comp, VENCIMENTO_GUIA[t.tributo]),
+        competencia: comp,
+        contaContabilId: contasPadrao(db).tributosVendas,
       });
     }
     db.executar('INSERT INTO apuracoes (competencia, dados) VALUES (?, ?)', comp, JSON.stringify(ap));

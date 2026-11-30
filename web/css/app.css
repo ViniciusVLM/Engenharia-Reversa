@@ -400,3 +400,57 @@ textarea.entrada { min-height: 80px; resize: vertical; }
 .login-caixa { width: min(400px, 100%); padding: 28px; }
 .login-caixa .marca { padding: 0 0 20px; font-size: 20px; }
 .login-caixa .marca img { width: 36px; height: 36px; }
+
+/* ---- modulos v2 ---- */
+/* consumo de orçamento: trilho fino, cor de status só acompanhada de texto */
+.consumo { display: flex; align-items: center; gap: 10px; min-width: 160px; }
+.consumo-trilho { flex: 1; height: 6px; border-radius: 3px; background: var(--superficie-2); border: 1px solid var(--borda); overflow: hidden; min-width: 80px; }
+.consumo-barra { height: 100%; border-radius: 3px; background: var(--grafico); }
+.consumo-trilho.alerta .consumo-barra { background: var(--aviso); }
+.consumo-trilho.estourado .consumo-barra { background: var(--erro); }
+.consumo-texto { font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--texto-2); }
+
+/* linha do tempo das alçadas de aprovação */
+.alcada-linha { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.alcada-passo { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; }
+.alcada-marca {
+  width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700;
+  background: var(--neutro-suave); color: var(--texto-2); border: 1px solid var(--borda);
+}
+.alcada-passo.ok .alcada-marca { background: var(--ok-suave); color: var(--ok); border-color: transparent; }
+.alcada-passo.erro .alcada-marca { background: var(--erro-suave); color: var(--erro); border-color: transparent; }
+.alcada-passo.aviso .alcada-marca { background: var(--aviso-suave); color: var(--aviso); border-color: transparent; }
+.aviso-caixa svg { width: 16px; height: 16px; vertical-align: -3px; }
+.fraco svg { width: 14px; height: 14px; vertical-align: -2px; }
+.cabecalho .acoes .btn svg, .filtros .btn svg { width: 16px; height: 16px; }
+
+/* DRE gerencial */
+.tabela.dre th[scope='row'] { text-align: left; font-weight: 650; background: transparent; border-bottom: 1px solid var(--borda); padding: 11px 14px; color: var(--texto); font-size: 14px; }
+.tabela.dre .dre-total td, .tabela.dre .dre-total th { background: var(--superficie-2); }
+.tabela.dre .dre-conta td:first-child { padding-left: 34px; }
+.tabela.dre .dre-final th, .tabela.dre .dre-final td { border-top: 2px solid var(--borda-forte); font-size: 15px; }
+
+/* ---- processos v2 ---- */
+.painel-mover { display: flex; flex-wrap: wrap; gap: 8px; }
+.painel-mover .btn { white-space: normal; text-align: left; }
+.secao-form { border: 1px solid var(--borda); border-radius: var(--raio); padding: 14px 16px; display: grid; gap: 12px; }
+.secao-form.atual { border-color: var(--acento); box-shadow: 0 0 0 3px var(--acento-suave); }
+.secao-titulo { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.resumo { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 6px 12px; font-size: 13px; }
+.resumo dt { color: var(--texto-3); }
+.resumo dd { margin: 0; font-weight: 550; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .resumo { grid-template-columns: 1fr; gap: 0; } .resumo dd { margin-bottom: 6px; } }
+.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.checklist li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.checklist li.feito label { color: var(--texto-3); text-decoration: line-through; }
+.barra-progresso { height: 6px; background: var(--superficie-2); border-radius: 999px; overflow: hidden; }
+.barra-progresso span { display: block; height: 100%; background: var(--ok); }
+.linha-add { display: flex; gap: 8px; }
+.linha-add .entrada { flex: 1; min-width: 0; }
+.anexos { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.anexos li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--borda); border-radius: var(--raio-p); flex-wrap: wrap; }
+.anexos .nome { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 550; }
+.coluna.cancelamento { opacity: 0.85; }
+.coluna.cancelamento .coluna-topo h3 { color: var(--texto-2); }
+.config-item .resumo-destinos { flex-basis: 100%; font-size: 12px; color: var(--texto-3); padding-left: 26px; }
+.gaveta-topo-acoes { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }

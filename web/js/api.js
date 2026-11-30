@@ -13,6 +13,9 @@ export const sessao = {
   get usuario() {
     try { return JSON.parse(armazenamento.ler(K.usuario) || 'null'); } catch { return null; }
   },
+  /** Permissão vinda do servidor no login (a API valida de novo em cada chamada). */
+  pode(acao) { return !!this.usuario?.permissoes?.includes(acao); },
+  atualizarUsuario(usuario) { armazenamento.gravar(K.usuario, JSON.stringify(usuario)); },
   get servidor() { return (armazenamento.ler(K.servidor) || '').replace(/\/+$/, ''); },
   definirServidor(url) { armazenamento.gravar(K.servidor, url ? url.replace(/\/+$/, '') : null); },
   entrar(token, usuario) {

@@ -1,5 +1,6 @@
 import * as v from '../lib/validar.js';
-import { naoEncontrado, conflito } from '../lib/http.js';
+import { naoEncontrado, conflito, invalido } from '../lib/http.js';
+import { exigir } from '../lib/permissoes.js';
 
 export const UFS = ['AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA', 'PB', 'PE', 'PI', 'PR', 'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO'];
 
@@ -31,6 +32,7 @@ function lerProduto(c) {
     aliq_ipi: aliq(c.aliq_ipi, 'IPI', 0),
     aliq_pis: aliq(c.aliq_pis, 'PIS', 1.65),
     aliq_cofins: aliq(c.aliq_cofins, 'COFINS', 7.6),
+    conta_contabil_id: v.id(c.conta_contabil_id, 'Conta contábil'),
   };
 }
 
@@ -68,9 +70,10 @@ export function registrar(r) {
   });
   r.post('/api/parceiros', ({ db, corpo, status }) => {
     const d = lerParceiro(corpo);
+    // fornecedor novo nasce pendente: só recebe pedido depois de homologado
     const id = db.executar(
-      'INSERT INTO parceiros (tipo, nome, documento, email, telefone, uf) VALUES (?, ?, ?, ?, ?, ?)',
-      d.tipo, d.nome, d.documento, d.email, d.telefone, d.uf,
+      'INSERT INTO parceiros (tipo, nome, documento, email, telefone, uf, homologacao) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      d.tipo, d.nome, d.documento, d.email, d.telefone, d.uf, d.tipo === 'cliente' ? 'homologado' : 'pendente',
     ).id;
     status(201);
     return { id };
@@ -84,6 +87,13 @@ export function registrar(r) {
     if (!alteracoes) throw naoEncontrado('Parceiro');
     return { ok: true };
   });
+  r.post('/api/parceiros/:id/homologacao', ({ db, params, corpo, usuario }) => {
+    exigir(usuario, 'homologar_fornecedor');
+    const status = v.opcao(corpo.status, 'Situação', ['pendente', 'homologado', 'bloqueado']);
+    const { alteracoes } = db.executar('UPDATE parceiros SET homologacao = ? WHERE id = ?', status, Number(params.id));
+    if (!alteracoes) throw naoEncontrado('Parceiro');
+    return { ok: true };
+  });
   r.delete('/api/parceiros/:id', ({ db, params }) => {
     db.executar('UPDATE parceiros SET ativo = 0 WHERE id = ?', Number(params.id));
     return { ok: true };
@@ -92,12 +102,13 @@ export function registrar(r) {
   // Produtos
   r.get('/api/produtos', ({ db, query }) => {
     const p = [];
-    let where = 'ativo = 1';
+    let where = 'pr.ativo = 1';
     if (query.busca) {
-      where += ' AND (codigo LIKE ? OR descricao LIKE ?)';
+      where += ' AND (pr.codigo LIKE ? OR pr.descricao LIKE ?)';
       p.push(`%${query.busca}%`, `%${query.busca}%`);
     }
-    return db.todos(`SELECT * FROM produtos WHERE ${where} ORDER BY descricao`, ...p);
+    return db.todos(`SELECT pr.*, cb.codigo || ' — ' || cb.nome conta_contabil_nome FROM produtos pr
+                     LEFT JOIN contas_contabeis cb ON cb.id = pr.conta_contabil_id WHERE ${where} ORDER BY pr.descricao`, ...p);
   });
   r.get('/api/produtos/:id', ({ db, params }) => {
     const p = db.um('SELECT * FROM produtos WHERE id = ?', Number(params.id));
@@ -108,9 +119,9 @@ export function registrar(r) {
     const d = lerProduto(corpo);
     if (db.um('SELECT id FROM produtos WHERE codigo = ?', d.codigo)) throw conflito('Já existe um produto com este código.');
     const id = db.executar(
-      `INSERT INTO produtos (codigo, descricao, unidade, ncm, custo, preco, aliq_icms, aliq_ipi, aliq_pis, aliq_cofins, estoque)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      d.codigo, d.descricao, d.unidade, d.ncm, d.custo, d.preco, d.aliq_icms, d.aliq_ipi, d.aliq_pis, d.aliq_cofins,
+      `INSERT INTO produtos (codigo, descricao, unidade, ncm, custo, preco, aliq_icms, aliq_ipi, aliq_pis, aliq_cofins, conta_contabil_id, estoque)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      d.codigo, d.descricao, d.unidade, d.ncm, d.custo, d.preco, d.aliq_icms, d.aliq_ipi, d.aliq_pis, d.aliq_cofins, d.conta_contabil_id,
       v.numero(corpo.estoque, 'Estoque inicial', { min: 0 }) ?? 0,
     ).id;
     status(201);
@@ -121,8 +132,8 @@ export function registrar(r) {
     const dono = db.um('SELECT id FROM produtos WHERE codigo = ?', d.codigo);
     if (dono && dono.id !== Number(params.id)) throw conflito('Já existe um produto com este código.');
     const { alteracoes } = db.executar(
-      `UPDATE produtos SET codigo=?, descricao=?, unidade=?, ncm=?, custo=?, preco=?, aliq_icms=?, aliq_ipi=?, aliq_pis=?, aliq_cofins=? WHERE id=?`,
-      d.codigo, d.descricao, d.unidade, d.ncm, d.custo, d.preco, d.aliq_icms, d.aliq_ipi, d.aliq_pis, d.aliq_cofins, Number(params.id),
+      `UPDATE produtos SET codigo=?, descricao=?, unidade=?, ncm=?, custo=?, preco=?, aliq_icms=?, aliq_ipi=?, aliq_pis=?, aliq_cofins=?, conta_contabil_id=? WHERE id=?`,
+      d.codigo, d.descricao, d.unidade, d.ncm, d.custo, d.preco, d.aliq_icms, d.aliq_ipi, d.aliq_pis, d.aliq_cofins, d.conta_contabil_id, Number(params.id),
     );
     if (!alteracoes) throw naoEncontrado('Produto');
     return { ok: true };
@@ -134,13 +145,25 @@ export function registrar(r) {
 
   // Departamentos
   r.get('/api/departamentos', ({ db }) =>
-    db.todos(`SELECT d.*, (SELECT COUNT(*) FROM colaboradores c WHERE c.departamento_id = d.id AND c.status = 'ativo') colaboradores
-              FROM departamentos d ORDER BY nome`),
+    db.todos(`SELECT d.*, cc.codigo || ' — ' || cc.nome centro_custo_nome,
+                (SELECT COUNT(*) FROM colaboradores c WHERE c.departamento_id = d.id AND c.status = 'ativo') colaboradores
+              FROM departamentos d LEFT JOIN centros_custo cc ON cc.id = d.centro_custo_id ORDER BY d.nome`),
   );
+  const lerCentro = (db, valor) => {
+    const id = v.id(valor, 'Centro de custo');
+    if (id && !db.um('SELECT id FROM centros_custo WHERE id = ?', id)) throw invalido('Centro de custo não encontrado.');
+    return id;
+  };
   r.post('/api/departamentos', ({ db, corpo, status }) => {
     const nome = v.texto(corpo.nome, 'Nome', { obrigatorio: true, max: 80 });
     if (db.um('SELECT id FROM departamentos WHERE nome = ?', nome)) throw conflito('Departamento já existe.');
     status(201);
-    return { id: db.executar('INSERT INTO departamentos (nome) VALUES (?)', nome).id };
+    return { id: db.executar('INSERT INTO departamentos (nome, centro_custo_id) VALUES (?, ?)', nome, lerCentro(db, corpo.centro_custo_id)).id };
+  });
+  r.put('/api/departamentos/:id', ({ db, params, corpo }) => {
+    const { alteracoes } = db.executar('UPDATE departamentos SET nome = ?, centro_custo_id = ? WHERE id = ?',
+      v.texto(corpo.nome, 'Nome', { obrigatorio: true, max: 80 }), lerCentro(db, corpo.centro_custo_id), Number(params.id));
+    if (!alteracoes) throw naoEncontrado('Departamento');
+    return { ok: true };
   });
 }

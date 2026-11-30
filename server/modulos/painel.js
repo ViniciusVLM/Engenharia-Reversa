@@ -6,17 +6,22 @@ import { saldoTotal, fluxoDeCaixa } from './financeiro.js';
 import { alertasContratos } from './rh.js';
 import { apurar } from './fiscal.js';
 import { empresa } from './cadastros.js';
+import { permissoesDo, PERFIS } from '../lib/permissoes.js';
+
+const perfilPublico = (u) => ({ id: u.id, nome: u.nome, email: u.email, perfil: u.perfil, perfilRotulo: PERFIS[u.perfil], permissoes: permissoesDo(u.perfil) });
 
 export function registrar(r) {
-  r.post('/api/auth/login', ({ db, corpo, segredo }) => {
+  r.post('/api/auth/login', ({ db, corpo, segredo, identificar }) => {
     const email = v.texto(corpo.email, 'E-mail', { obrigatorio: true });
     const senha = v.texto(corpo.senha, 'Senha', { obrigatorio: true });
     const u = db.um('SELECT * FROM usuarios WHERE email = ?', email);
     if (!u || !conferirSenha(senha, u.senha_hash)) throw new ErroHttp(401, 'E-mail ou senha incorretos.');
-    return { token: emitirToken(segredo, u), usuario: { id: u.id, nome: u.nome, email: u.email, perfil: u.perfil } };
+    if (!u.ativo) throw new ErroHttp(403, 'Usuário desativado. Fale com o administrador.');
+    identificar(u);
+    return { token: emitirToken(segredo, u), usuario: perfilPublico(u) };
   }, { publica: true });
 
-  r.get('/api/auth/eu', ({ db, usuario }) => db.um('SELECT id, nome, email, perfil FROM usuarios WHERE id = ?', usuario.id));
+  r.get('/api/auth/eu', ({ usuario }) => perfilPublico(usuario));
 
   r.get('/api/saude', () => ({ ok: true, servico: 'alicerce-erp', hora: new Date().toISOString() }), { publica: true });
 

@@ -11,9 +11,24 @@ export function render(raiz) {
   servidor.classList.toggle('oculto', !servidorAtual);
 
   const botao = h('button', { class: 'btn primario', type: 'submit', style: { width: '100%' } }, 'Entrar');
+  const DEMO = [
+    ['admin@alicerce.dev', 'Administrador', 'acesso total'],
+    ['diretoria@alicerce.dev', 'Diretoria', 'aprova nível 2'],
+    ['gestor@alicerce.dev', 'Gestor', 'aprova nível 1'],
+    ['operador@alicerce.dev', 'Operador', 'sem aprovações'],
+  ];
+  const escolher = (email) => {
+    form.querySelector('[name=email]').value = email;
+    form.querySelector('[name=senha]').value = 'alicerce123';
+    for (const b of demo.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.email === email));
+  };
+  const demo = h('div', { class: 'usuarios-demo', role: 'group', 'aria-label': 'Usuários de demonstração' },
+    DEMO.map(([email, perfil, nota]) => h('button', { type: 'button', dataset: { email }, 'aria-pressed': String(email === 'admin@alicerce.dev'), onclick: () => escolher(email) },
+      h('b', null, perfil), h('small', null, nota))));
   const form = h('form', { class: 'form', onsubmit: enviar },
     campo({ rotulo: 'E-mail', nome: 'email', tipo: 'email', valor: 'admin@alicerce.dev', obrigatorio: true, attrs: { autocomplete: 'username' } }),
     campo({ rotulo: 'Senha', nome: 'senha', tipo: 'password', valor: 'alicerce123', obrigatorio: true, attrs: { autocomplete: 'current-password' } }),
+    h('div', { class: 'campo' }, h('span', null, 'Entrar como (demonstração)'), demo),
     servidor,
     erro,
     botao,
@@ -43,6 +58,6 @@ export function render(raiz) {
   limpar(raiz, h('div', { class: 'login-tela' }, h('div', { class: 'cartao login-caixa' },
     h('div', { class: 'marca' }, h('img', { src: '/icons/icone.svg', alt: '' }), h('div', null, 'Alicerce ERP', h('small', null, 'Processos · Compras · RH · Financeiro · Fiscal'))),
     form,
-    h('p', { class: 'fraco', style: { marginTop: '16px' } }, 'Ambiente de demonstração com dados fictícios. Usuário e senha já preenchidos.'),
+    h('p', { class: 'fraco', style: { marginTop: '16px' } }, 'Ambiente de demonstração com dados fictícios. Todos os usuários usam a senha alicerce123 — troque de perfil para ver as permissões e as alçadas de aprovação.'),
   )));
 }
