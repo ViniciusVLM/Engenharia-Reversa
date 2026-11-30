@@ -1,9 +1,9 @@
 // Service worker: deixa o app instalável e abre a "casca" mesmo sem rede.
 // Dados (/api) sempre vão à rede — nada de dados de negócio fica em cache.
-const VERSAO = 'alicerce-v2';
+const VERSAO = 'alicerce-v3';
 const CASCA = [
-  '/', '/index.html', '/css/app.css', '/css/v2.css', '/manifest.webmanifest', '/icons/icone.svg',
-  '/js/app.js', '/js/api.js', '/js/ui.js', '/js/grafico.js',
+  '/', '/index.html', '/css/app.css', '/css/v2.css', '/css/tema.css', '/manifest.webmanifest', '/icons/icone.svg',
+  '/js/app.js', '/js/api.js', '/js/ui.js', '/js/grafico.js', '/js/ilustracoes.js',
   '/js/views/login.js', '/js/views/painel.js', '/js/views/processos.js', '/js/views/compras.js',
   '/js/views/financeiro.js', '/js/views/fiscal.js', '/js/views/rh.js', '/js/views/cadastros.js', '/js/views/ajustes.js', '/js/views/gerencial.js',
 ];

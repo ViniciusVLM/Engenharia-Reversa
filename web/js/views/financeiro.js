@@ -1,6 +1,6 @@
 import { get, post } from '../api.js';
 import {
-  h, fmt, icone, cabecalho, abas, tabela, etiqueta, campo, kpi, acao, toast, formularioModal, confirmar, hojeIso,
+  h, iconeInline, fmt, icone, cabecalho, abas, tabela, etiqueta, campo, kpi, acao, toast, formularioModal, confirmar, hojeIso,
 } from '../ui.js';
 import { graficoSaldo } from '../grafico.js';
 
@@ -55,7 +55,7 @@ async function titulos(alvo, tipo, { query, recarregar }) {
     location.hash = `#/financeiro?${q}`;
   };
   const filtroCentro = campo({ rotulo: 'Centro de custo', nome: 'centro_custo_id', tipo: 'select', valor: centro, vazioRotulo: 'Todos',
-    opcoes: centros.map((c) => [c.id, `${c.codigo} — ${c.nome}`]) });
+    opcoes: centros.map((c) => [c.id, `${c.codigo} · ${c.nome}`]) });
   filtroCentro.querySelector('select').addEventListener('change', (e) => navegar({ centro_custo_id: e.target.value }));
   const filtroStatus = campo({ rotulo: 'Situação', nome: 'status', tipo: 'select', valor: status, vazioRotulo: null,
     opcoes: [['aberto', 'Em aberto'], ['vencido', 'Vencidos'], ['pago', tipo === 'pagar' ? 'Pagos' : 'Recebidos'], ['cancelado', 'Cancelados'], ['todos', 'Todos']] });
@@ -88,7 +88,7 @@ async function titulos(alvo, tipo, { query, recarregar }) {
     if (t.origem === 'nota') return h('a', { href: `#/fiscal/notas/${t.origem_id}` }, 'Nota fiscal');
     if (t.origem === 'folha') return h('a', { href: '#/rh?aba=folha' }, 'Folha');
     if (t.origem === 'apuracao') return h('a', { href: '#/fiscal?aba=apuracao' }, 'Apuração');
-    if (t.origem === 'card') return h('span', null, '⚡ Processo');
+    if (t.origem === 'card') return h('span', null, iconeInline('raio'), ' Processo');
     return h('span', { class: 'fraco' }, 'Manual');
   };
 
@@ -138,10 +138,10 @@ function novoTitulo(tipo, recarregar) {
       campo({ rotulo: 'Categoria', nome: 'categoria', tipo: 'select', opcoes: CATEGORIAS, valor: 'outros', vazioRotulo: null }),
       campo({ rotulo: tipo === 'pagar' ? 'Fornecedor' : 'Cliente', nome: 'parceiro_id', tipo: 'select', opcoes: parceiros.map((p) => [p.id, p.nome]), vazioRotulo: 'Nenhum' }),
       campo({ rotulo: 'Parcelas mensais', nome: 'parcelas', tipo: 'number', valor: 1, attrs: { min: '1', max: '48' }, ajuda: 'Divide o valor em parcelas a cada 30 dias.' }),
-      campo({ rotulo: 'Centro de custo', nome: 'centro_custo_id', tipo: 'select', vazioRotulo: 'Nenhum', opcoes: centros.map((c) => [c.id, `${c.codigo} — ${c.nome}`]) }),
-      campo({ rotulo: 'Projeto', nome: 'projeto_id', tipo: 'select', vazioRotulo: 'Nenhum', opcoes: projetos.map((p) => [p.id, `${p.codigo} — ${p.nome}`]) }),
+      campo({ rotulo: 'Centro de custo', nome: 'centro_custo_id', tipo: 'select', vazioRotulo: 'Nenhum', opcoes: centros.map((c) => [c.id, `${c.codigo} · ${c.nome}`]) }),
+      campo({ rotulo: 'Projeto', nome: 'projeto_id', tipo: 'select', vazioRotulo: 'Nenhum', opcoes: projetos.map((p) => [p.id, `${p.codigo} · ${p.nome}`]) }),
       campo({ rotulo: 'Conta contábil', nome: 'conta_contabil_id', tipo: 'select', vazioRotulo: 'Não classificar',
-        opcoes: contasContabeis.filter((c) => (tipo === 'pagar' ? c.tipo !== 'receita' : c.tipo === 'receita')).map((c) => [c.id, `${c.codigo} — ${c.nome}`]),
+        opcoes: contasContabeis.filter((c) => (tipo === 'pagar' ? c.tipo !== 'receita' : c.tipo === 'receita')).map((c) => [c.id, `${c.codigo} · ${c.nome}`]),
         ajuda: 'Usada na DRE gerencial.' }),
     ],
     rotulo: 'Lançar',
@@ -158,7 +158,7 @@ async function fluxo(alvo) {
           `Fora da projeção: ${fmt.moeda(f.atrasados.receber)} a receber em atraso e ${fmt.moeda(f.atrasados.pagar)} a pagar vencidos.`)
       : null,
     h('div', { class: 'cartao' },
-      h('div', { class: 'cartao-topo' }, h('h2', null, 'Saldo projetado — próximos 60 dias'),
+      h('div', { class: 'cartao-topo' }, h('h2', null, 'Saldo projetado nos próximos 60 dias'),
         h('span', { class: 'mudo' }, `${fmt.moeda(f.saldoInicial)} hoje → ${fmt.moeda(f.saldoFinal)}`)),
       h('div', { class: 'cartao-corpo' }, graficoSaldo(f.serie, { altura: 240 }))),
     h('div', { class: 'cartao', style: { marginTop: '16px' } },

@@ -1,5 +1,5 @@
 import { sessao, get, post, put } from '../api.js';
-import { h, fmt, cabecalho, campo, toast, abas, tabela, etiqueta, formularioModal, acao, confirmar, kpi, lerMoeda } from '../ui.js';
+import { h, iconeInline, fmt, cabecalho, campo, toast, abas, tabela, etiqueta, formularioModal, acao, confirmar, kpi, lerMoeda } from '../ui.js';
 import { aplicarTema } from '../app.js';
 
 let eventoInstalar = null;
@@ -83,13 +83,13 @@ async function conta(alvo) {
 async function permissoes(alvo) {
   const { perfis, permissoes: lista } = await get('/api/perfis');
   alvo.append(
-    h('p', { class: 'mudo', style: { marginBottom: '12px' } }, 'O que cada perfil pode fazer. A API confere a permissão em toda chamada — esconder o botão na tela é só conveniência.'),
+    h('p', { class: 'mudo', style: { marginBottom: '12px' } }, 'O que cada perfil pode fazer. A API confere a permissão em toda chamada; esconder o botão na tela é só conveniência.'),
     h('div', { class: 'cartao' }, h('div', { class: 'tabela-wrap' }, h('table', { class: 'tabela matriz-permissoes' },
       h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Ação'), perfis.map((p) => h('th', { scope: 'col' }, p.rotulo)))),
       h('tbody', null, lista.map((a) => h('tr', null,
         h('td', null, a.rotulo),
         perfis.map((p) => h('td', null, a.perfis.includes(p.chave)
-          ? h('span', { class: 'ok-txt', 'aria-label': 'Permitido' }, '✓')
+          ? h('span', { class: 'ok-txt' }, iconeInline('check', 'Permitido'))
           : h('span', { class: 'fraco', 'aria-label': 'Não permitido' }, '—')))))),
     ))),
     h('p', { class: 'fraco', style: { marginTop: '10px' } }, 'Ações que não aparecem na tabela (criar cards, solicitações, lançar títulos, emitir notas) são liberadas a todos os perfis.'),

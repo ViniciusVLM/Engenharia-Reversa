@@ -43,7 +43,7 @@ async function produtos(alvo, { recarregar }) {
       campo({ rotulo: 'PIS (%)', nome: 'aliq_pis', tipo: 'number', valor: p.aliq_pis ?? 1.65 }),
       campo({ rotulo: 'COFINS (%)', nome: 'aliq_cofins', tipo: 'number', valor: p.aliq_cofins ?? 7.6 }),
       campo({ rotulo: 'Conta contábil (compras)', nome: 'conta_contabil_id', tipo: 'select', valor: p.conta_contabil_id, vazioRotulo: 'Não classificar',
-        opcoes: contas.filter((c) => c.tipo !== 'receita').map((c) => [c.id, `${c.codigo} — ${c.nome}`]), ajuda: 'Usada para classificar as compras deste produto na DRE.' }),
+        opcoes: contas.filter((c) => c.tipo !== 'receita').map((c) => [c.id, `${c.codigo} · ${c.nome}`]), ajuda: 'Usada para classificar as compras deste produto na DRE.' }),
       p.id ? null : campo({ rotulo: 'Estoque inicial', nome: 'estoque', tipo: 'number', valor: 0, ajuda: 'Depois disso, o estoque só muda por notas de entrada e saída.' }),
     ],
     enviar: async (v) => {
@@ -139,7 +139,7 @@ async function parceiros(alvo, { recarregar, query }) {
 
 async function departamentos(alvo, { recarregar }) {
   const [lista, centros] = await Promise.all([get('/api/departamentos'), get('/api/centros-custo')]);
-  const opcoesCentro = centros.map((c) => [c.id, `${c.codigo} — ${c.nome}`]);
+  const opcoesCentro = centros.map((c) => [c.id, `${c.codigo} · ${c.nome}`]);
   const formulario = (d = {}) => formularioModal({
     titulo: d.id ? `Editar ${d.nome}` : 'Novo departamento',
     campos: [
@@ -174,7 +174,7 @@ async function centros(alvo, { recarregar }) {
   const lista = await get('/api/centros-custo', { todos: 1 });
   const pode = podeGerencial();
   const formulario = (c = {}) => formularioModal({
-    titulo: c.id ? `Editar ${c.codigo} — ${c.nome}` : 'Novo centro de custo',
+    titulo: c.id ? `Editar ${c.codigo} · ${c.nome}` : 'Novo centro de custo',
     campos: [
       campo({ rotulo: 'Código', nome: 'codigo', valor: c.codigo, obrigatorio: true, attrs: c.id ? { disabled: true } : {} }),
       campo({ rotulo: 'Nome', nome: 'nome', valor: c.nome, obrigatorio: true }),
@@ -207,11 +207,11 @@ async function projetos(alvo, { recarregar }) {
   const [lista, centrosLista] = await Promise.all([get('/api/projetos', { todos: 1 }), get('/api/centros-custo')]);
   const pode = podeGerencial();
   const formulario = (p = {}) => formularioModal({
-    titulo: p.id ? `Editar ${p.codigo} — ${p.nome}` : 'Novo projeto', largo: true,
+    titulo: p.id ? `Editar ${p.codigo} · ${p.nome}` : 'Novo projeto', largo: true,
     campos: [
       campo({ rotulo: 'Código', nome: 'codigo', valor: p.codigo, obrigatorio: true, attrs: p.id ? { disabled: true } : {} }),
       campo({ rotulo: 'Nome', nome: 'nome', valor: p.nome, obrigatorio: true }),
-      campo({ rotulo: 'Centro de custo', nome: 'centro_custo_id', tipo: 'select', valor: p.centro_custo_id, vazioRotulo: 'Nenhum', opcoes: centrosLista.map((c) => [c.id, `${c.codigo} — ${c.nome}`]) }),
+      campo({ rotulo: 'Centro de custo', nome: 'centro_custo_id', tipo: 'select', valor: p.centro_custo_id, vazioRotulo: 'Nenhum', opcoes: centrosLista.map((c) => [c.id, `${c.codigo} · ${c.nome}`]) }),
       campo({ rotulo: 'Início', nome: 'inicio', tipo: 'date', valor: p.inicio }),
       campo({ rotulo: 'Fim', nome: 'fim', tipo: 'date', valor: p.fim }),
       campo({ rotulo: 'Orçamento total (R$)', nome: 'orcamento', tipo: 'moeda', valor: p.orcamento }),

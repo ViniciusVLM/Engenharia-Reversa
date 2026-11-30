@@ -1,6 +1,6 @@
 import { get, post, put, patch, del, sessao } from '../api.js';
 import {
-  h, limpar, fmt, icone, cabecalho, campo, lerForm, lerMoeda, modal, formularioModal, confirmar, toast, acao, vazio, etiqueta, hojeIso,
+  h, iconeInline, limpar, fmt, icone, cabecalho, campo, lerForm, lerMoeda, modal, formularioModal, confirmar, toast, acao, vazio, etiqueta, hojeIso,
 } from '../ui.js';
 
 const TIPOS = [
@@ -22,10 +22,10 @@ async function carregarReferencias() {
     get('/api/produtos'), get('/api/parceiros'), get('/api/departamentos'),
     get('/api/centros-custo', { todos: 1 }), get('/api/projetos', { todos: 1 }), get('/api/contas-contabeis'),
   ]);
-  const cod = (x) => `${x.codigo} — ${x.nome}`;
+  const cod = (x) => `${x.codigo} · ${x.nome}`;
   return {
     opcoes: {
-      produto: produtos.map((p) => [p.id, `${p.codigo} — ${p.descricao}`]),
+      produto: produtos.map((p) => [p.id, `${p.codigo} · ${p.descricao}`]),
       parceiro: parceiros.map((p) => [p.id, p.nome]),
       departamento: departamentos.map((d) => [d.id, d.nome]),
       centro_custo: centros.map((c) => [c.id, cod(c)]),
@@ -190,8 +190,8 @@ function imprimirCard(c, pipe, refs) {
   const checklist = c.checklist.length
     ? `<h2>Checklist</h2><ul class="check">${c.checklist.map((i) => `<li>${i.feito ? '☑' : '☐'} ${escapar(i.texto)}</li>`).join('')}</ul>` : '';
   const anexos = c.anexos.length
-    ? `<h2>Anexos</h2><ul>${c.anexos.map((a) => `<li>${escapar(a.nome)} (${escapar(tamanhoLegivel(a.tamanho))}) — ${escapar(a.usuario ?? '')}, ${escapar(fmt.dataHora(a.em))}</li>`).join('')}</ul>` : '';
-  const historico = `<h2>Histórico</h2><ul>${c.eventos.map((e) => `<li><b>${escapar(fmt.dataHora(e.em))}</b> — ${escapar(e.texto)}${e.usuario ? ` <i>(${escapar(e.usuario)})</i>` : ''}</li>`).join('')}</ul>`;
+    ? `<h2>Anexos</h2><ul>${c.anexos.map((a) => `<li>${escapar(a.nome)} (${escapar(tamanhoLegivel(a.tamanho))}), ${escapar(a.usuario ?? '')}, ${escapar(fmt.dataHora(a.em))}</li>`).join('')}</ul>` : '';
+  const historico = `<h2>Histórico</h2><ul>${c.eventos.map((e) => `<li><b>${escapar(fmt.dataHora(e.em))}</b> · ${escapar(e.texto)}${e.usuario ? ` <i>(${escapar(e.usuario)})</i>` : ''}</li>`).join('')}</ul>`;
   janela.document.open();
   janela.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${escapar(c.titulo)}</title>
 <style>
@@ -222,7 +222,7 @@ export async function lista(alvo) {
       campo({ rotulo: 'Nome', nome: 'nome', obrigatorio: true, largo: true }),
       campo({ rotulo: 'Descrição', nome: 'descricao', tipo: 'textarea', largo: true }),
       campo({ rotulo: 'Fases (separadas por vírgula)', nome: 'fases', valor: 'Caixa de entrada, Em andamento, Concluído', largo: true, ajuda: 'A última fase marca o card como concluído. Dá para mudar depois.' }),
-      campo({ rotulo: 'Cor', nome: 'cor', tipo: 'color', valor: '#4f46e5' }),
+      campo({ rotulo: 'Cor', nome: 'cor', tipo: 'color', valor: '#f15060' }),
     ],
     rotulo: 'Criar processo',
     enviar: async (v) => {
@@ -238,7 +238,7 @@ export async function lista(alvo) {
       acoes: botaoNovo ? [botaoNovo] : null,
     }),
     pipes.length
-      ? h('div', { class: 'grade grade-3' }, pipes.map((p) => h('a', { class: 'cartao pipe-cartao', href: `#/processos/${p.id}`, style: { '--cor': p.cor } },
+      ? h('div', { class: 'grade grade-3' }, pipes.map((p) => h('a', { class: 'cartao pipe-cartao', href: `#/processos/${p.id}`, style: { '--pipe': p.cor } },
           h('h2', null, p.nome),
           h('p', { class: 'mudo' }, p.descricao ?? ''),
           h('div', { class: 'numeros' },
@@ -277,9 +277,9 @@ export async function quadro(alvo, { params, query }) {
       h('div', { class: 'meta' },
         c.responsavel ? h('span', null, c.responsavel) : null,
         c.vencimento ? h('span', { class: atrasado ? 'atrasado' : '' }, `${atrasado ? 'Atrasado · ' : 'Prazo '}${fmt.data(c.vencimento)}`) : null,
-        c.checklist_total ? h('span', { title: 'Checklist', 'aria-label': `Checklist ${c.checklist_feitos} de ${c.checklist_total}` }, `✓ ${c.checklist_feitos}/${c.checklist_total}`) : null,
-        c.anexos ? h('span', { title: 'Anexos', 'aria-label': `${c.anexos} anexo(s)` }, `📎 ${c.anexos}`) : null,
-        c.vinculos.length ? h('span', { title: 'Registros gerados por automação' }, `⚡ ${c.vinculos.map((v) => v.rotulo).join(', ')}`) : null,
+        c.checklist_total ? h('span', { title: 'Checklist', 'aria-label': `Checklist ${c.checklist_feitos} de ${c.checklist_total}` }, iconeInline('check'), `${c.checklist_feitos}/${c.checklist_total}`) : null,
+        c.anexos ? h('span', { title: 'Anexos', 'aria-label': `${c.anexos} anexo(s)` }, iconeInline('anexo'), `${c.anexos}`) : null,
+        c.vinculos.length ? h('span', { title: 'Registros gerados por automação' }, iconeInline('raio'), c.vinculos.map((v) => v.rotulo).join(', ')) : null,
       ),
     );
     el.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', String(c.id)); el.classList.add('arrastando'); });
@@ -293,8 +293,8 @@ export async function quadro(alvo, { params, query }) {
         h('div', { class: 'coluna-topo' },
           h('h3', null, f.nome, h('span', { class: 'qtd' }, f.cards.length)),
           h('div', null,
-            f.automacoes ? h('span', { class: 'raio', title: 'Esta fase dispara automações' }, '⚡ automação') : null,
-            f.cancelamento ? h('span', { class: 'fraco' }, ' ✕ cancelamento') : f.concluida ? h('span', { class: 'fraco' }, ' ✓ final') : null),
+            f.automacoes ? h('span', { class: 'raio', title: 'Esta fase dispara automações' }, iconeInline('raio'), 'automação') : null,
+            f.cancelamento ? h('span', { class: 'fraco' }, ' cancelamento') : f.concluida ? h('span', { class: 'fraco' }, ' final') : null),
         ),
         h('div', { class: 'coluna-cards' }, f.cards.length ? f.cards.map(cartaoCard) : h('p', { class: 'fraco', style: { padding: '8px 2px' } }, 'Sem cards')),
       );
@@ -419,7 +419,7 @@ export async function quadro(alvo, { params, query }) {
           const baixar = h('button', { class: 'btn pequeno', type: 'button' }, 'Baixar');
           baixar.onclick = () => acao(baixar, () => baixarAnexo(a));
           return h('li', null,
-            h('span', { 'aria-hidden': 'true' }, '📎'),
+            iconeInline('anexo'),
             h('span', { class: 'nome' }, a.nome),
             h('span', { class: 'fraco' }, `${tamanhoLegivel(a.tamanho)} · ${a.usuario ?? ''} · ${fmt.dataHora(a.em)}`),
             baixar,
@@ -519,7 +519,7 @@ export async function quadro(alvo, { params, query }) {
         h('div', { class: 'pilha', style: { gap: '8px' } }, h('h3', null, 'Mover card para'), painelMover),
         c.vinculos.length
           ? h('div', { class: 'aviso-caixa' }, h('div', { class: 'fraco', style: { marginBottom: '6px' } }, 'Registros criados pelas automações'),
-              h('div', { class: 'chips' }, c.vinculos.map((v) => h('a', { class: 'chip', href: ROTAS_VINCULO[v.tipo]?.(v.id) ?? '#', onclick: () => janela.fechar() }, `⚡ ${v.rotulo}`))))
+              h('div', { class: 'chips' }, c.vinculos.map((v) => h('a', { class: 'chip', href: ROTAS_VINCULO[v.tipo]?.(v.id) ?? '#', onclick: () => janela.fechar() }, iconeInline('raio'), v.rotulo))))
           : null,
         resumo,
         form,
@@ -763,7 +763,7 @@ export async function configurar(alvo, { params }) {
       ativo.addEventListener('change', () => executar(null, () => patch(`/api/automacoes/${a.id}`, { ativo: ativo.checked }), ativo.checked ? 'Automação ativada.' : 'Automação pausada.'));
       return h('div', { class: 'config-item', style: { alignItems: 'flex-start' } },
         h('div', { class: 'cresce' },
-          h('div', null, '⚡ Quando o card entrar em ', h('b', null, a.fase_nome),
+          h('div', null, iconeInline('raio'), ' Quando o card entrar em ', h('b', null, a.fase_nome),
             a.condicao_texto ? [', se ', h('b', null, a.condicao_texto)] : null,
             ' → ', h('b', null, a.acao_rotulo), a.destino_nome ? [' ', h('b', null, `"${a.destino_nome}"`)] : null,
             ' ', h('span', { class: 'etiqueta acento' }, def?.modulo ?? '')),

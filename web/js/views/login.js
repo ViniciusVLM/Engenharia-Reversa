@@ -1,5 +1,6 @@
 import { post, sessao } from '../api.js';
 import { h, limpar, campo, lerForm, toast } from '../ui.js';
+import { ilustracao } from '../ilustracoes.js';
 
 export function render(raiz) {
   const servidorAtual = sessao.servidor;
@@ -44,7 +45,7 @@ export function render(raiz) {
     try {
       const r = await post('/api/auth/login', { email: d.email, senha: d.senha });
       sessao.entrar(r.token, r.usuario);
-      toast(`Bem-vindo(a), ${r.usuario.nome}!`);
+      toast(`Que bom te ver, ${r.usuario.nome.split(' ')[0]}.`);
       if (location.hash === '' || location.hash === '#/login') location.hash = '#/';
       window.dispatchEvent(new Event('alicerce:sessao'));
     } catch (err) {
@@ -55,9 +56,20 @@ export function render(raiz) {
     }
   }
 
-  limpar(raiz, h('div', { class: 'login-tela' }, h('div', { class: 'cartao login-caixa' },
-    h('div', { class: 'marca' }, h('img', { src: '/icons/icone.svg', alt: '' }), h('div', null, 'Alicerce ERP', h('small', null, 'Processos · Compras · RH · Financeiro · Fiscal'))),
-    form,
-    h('p', { class: 'fraco', style: { marginTop: '16px' } }, 'Ambiente de demonstração com dados fictícios. Todos os usuários usam a senha alicerce123 — troque de perfil para ver as permissões e as alçadas de aprovação.'),
-  )));
+  limpar(raiz, h('div', { class: 'login-tela' },
+    h('section', { class: 'login-arte', 'aria-label': 'Sobre o Alicerce' },
+      h('div', { class: 'marca-grande' }, h('img', { src: '/icons/icone.svg', alt: '' }), 'Alicerce'),
+      h('div', { class: 'pilha' },
+        h('h1', null, 'A base da operação, num lugar só.'),
+        h('p', null, 'Compras, pessoas, dinheiro e notas ligados por processos que o seu time desenha, do pedido ao pagamento.'),
+        h('div', { class: 'modulos-login', 'aria-hidden': 'true' }, ['Processos', 'Compras', 'RH', 'Financeiro', 'Fiscal', 'Gerencial'].map((m) => h('span', null, m)))),
+      ilustracao('login'),
+    ),
+    h('div', { class: 'login-form-lado' }, h('div', { class: 'cartao login-caixa' },
+      h('h2', null, 'Entrar'),
+      h('p', { class: 'mudo', style: { marginBottom: '18px' } }, 'Use um dos usuários de demonstração abaixo.'),
+      form,
+      h('p', { class: 'fraco', style: { marginTop: '16px' } }, 'Dados fictícios. A senha de todos os usuários é alicerce123. Troque de perfil para ver as permissões e as alçadas de aprovação mudarem.'),
+    )),
+  ));
 }

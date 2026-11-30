@@ -7,8 +7,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f5f6f8",
-  "theme_color": "#4338ca",
+  "background_color": "#f4efe4",
+  "theme_color": "#1d1a14",
   "icons": [
     { "src": "/icons/icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
     { "src": "/icons/icone-mascara.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }

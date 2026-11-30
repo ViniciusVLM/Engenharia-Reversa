@@ -31,7 +31,7 @@ export function orcamentoPorCentro(db, comp) {
 
 export function resumoProjetos(db) {
   return db.todos(
-    `SELECT p.*, cc.codigo || ' — ' || cc.nome centro_custo_nome,
+    `SELECT p.*, cc.codigo || ' · ' || cc.nome centro_custo_nome,
             COALESCE((SELECT SUM(valor) FROM titulos t WHERE t.projeto_id = p.id AND t.tipo = 'pagar' AND t.status != 'cancelado'), 0) realizado,
             COALESCE((SELECT SUM(valor) FROM titulos t WHERE t.projeto_id = p.id AND t.tipo = 'pagar' AND t.status = 'pago'), 0) pago,
             COALESCE((SELECT SUM(valor) FROM titulos t WHERE t.projeto_id = p.id AND t.tipo = 'receber' AND t.status != 'cancelado'), 0) receita
@@ -98,7 +98,7 @@ export function registrar(r) {
 
   // Projetos
   r.get('/api/projetos', ({ db, query }) =>
-    db.todos(`SELECT p.*, cc.codigo || ' — ' || cc.nome centro_custo_nome FROM projetos p
+    db.todos(`SELECT p.*, cc.codigo || ' · ' || cc.nome centro_custo_nome FROM projetos p
               LEFT JOIN centros_custo cc ON cc.id = p.centro_custo_id ${query.todos ? '' : "WHERE p.status = 'ativo'"} ORDER BY p.codigo`));
   const lerProjeto = (db, c) => {
     const d = {

@@ -134,7 +134,7 @@ function detalharSolicitacao(db, id) {
   s.pedido = db.um('SELECT id, numero, status FROM pedidos WHERE solicitacao_id = ?', id);
   s.aprovacoes = db.todos('SELECT * FROM aprovacoes WHERE solicitacao_id = ? ORDER BY id', id);
   s.limiteNivel1 = alcadas(db).limiteNivel1;
-  const g = db.um(`SELECT (SELECT codigo || ' — ' || nome FROM centros_custo WHERE id = ?) cc, (SELECT codigo || ' — ' || nome FROM projetos WHERE id = ?) pr`, s.centro_custo_id, s.projeto_id);
+  const g = db.um(`SELECT (SELECT codigo || ' · ' || nome FROM centros_custo WHERE id = ?) cc, (SELECT codigo || ' · ' || nome FROM projetos WHERE id = ?) pr`, s.centro_custo_id, s.projeto_id);
   s.centro_custo_nome = g.cc;
   s.projeto_nome = g.pr;
   return s;
@@ -143,7 +143,7 @@ function detalharSolicitacao(db, id) {
 function detalharPedido(db, id) {
   const p = db.um(
     `SELECT pe.*, f.nome fornecedor_nome, f.uf fornecedor_uf, s.numero solicitacao_numero, n.numero nota_numero,
-            cc.codigo || ' — ' || cc.nome centro_custo_nome, pr.codigo || ' — ' || pr.nome projeto_nome
+            cc.codigo || ' · ' || cc.nome centro_custo_nome, pr.codigo || ' · ' || pr.nome projeto_nome
      FROM pedidos pe JOIN parceiros f ON f.id = pe.fornecedor_id
      LEFT JOIN centros_custo cc ON cc.id = pe.centro_custo_id LEFT JOIN projetos pr ON pr.id = pe.projeto_id
      LEFT JOIN solicitacoes s ON s.id = pe.solicitacao_id LEFT JOIN notas n ON n.id = pe.nota_id WHERE pe.id = ?`, id,

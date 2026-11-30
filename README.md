@@ -47,6 +47,10 @@ Este é um projeto de estudo de **engenharia reversa**: a ideia foi entender com
 
 Cada passo que mexe em mais de um módulo roda numa **transação**: ou tudo é gravado, ou nada.
 
+## Identidade visual
+
+O visual imita material impresso em risografia: fundo de papel quente com textura de grão, tinta escura para a estrutura e uma cor de impressão para cada módulo (Processos coral, Compras mostarda, Financeiro verde, Fiscal azul, RH rosa, Gerencial violeta, Cadastros petróleo). As ilustrações são SVGs desenhados à mão em `web/js/ilustracoes.js`, com duas tintas sobrepostas, meio-tom e contorno levemente fora de registro, e mudam de cor conforme o módulo. Títulos em Bricolage Grotesque, texto em Instrument Sans e códigos em IBM Plex Mono. Todas as cores de texto passam no contraste AA nos temas claro e escuro.
+
 ## Rodar
 
 Requer **Node.js 22.13 ou mais novo**. Não há dependências para instalar.

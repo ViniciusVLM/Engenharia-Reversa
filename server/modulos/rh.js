@@ -122,10 +122,10 @@ export function fecharFolha(db, comp) {
           competencia: comp, centroCustoId: g.cc, contaContabilId: conta ?? null,
         });
       // INSS e IRRF retidos fazem parte do custo do salário (conta salários); FGTS é encargo da empresa
-      lancar(`Salários e bolsas — ${comp}`, g.liquido, quintoDiaUtil(comp), contas.salarios);
-      lancar(`INSS retido — ${comp}`, g.inss, diaDoMesSeguinte(comp, 20), contas.salarios);
-      lancar(`IRRF — ${comp}`, g.irrf, diaDoMesSeguinte(comp, 20), contas.salarios);
-      lancar(`FGTS — ${comp}`, g.fgts, diaDoMesSeguinte(comp, 20), contas.encargos);
+      lancar(`Salários e bolsas · ${comp}`, g.liquido, quintoDiaUtil(comp), contas.salarios);
+      lancar(`INSS retido · ${comp}`, g.inss, diaDoMesSeguinte(comp, 20), contas.salarios);
+      lancar(`IRRF · ${comp}`, g.irrf, diaDoMesSeguinte(comp, 20), contas.salarios);
+      lancar(`FGTS · ${comp}`, g.fgts, diaDoMesSeguinte(comp, 20), contas.encargos);
     }
     db.executar(`UPDATE folhas SET status = 'fechada', fechada_em = datetime('now') WHERE id = ?`, f.id);
   });

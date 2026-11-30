@@ -89,7 +89,7 @@ export function popularDemo(db) {
       cadeira: produto('CAD-ERG', 'Cadeira ergonômica', '9401.30.10', 850, 1290, 5, 3, conta.equipamentos),
       headset: produto('HDS-USB', 'Headset USB com microfone', '8518.30.00', 120, 210, 0, 20, conta.cmv),
       teclado: produto('TEC-SF', 'Kit teclado e mouse sem fio', '8471.60.52', 95, 169, 0, 15, conta.cmv),
-      papel: produto('PAP-A4', 'Papel A4 75g — resma 500 fls', '4802.56.10', 26, 39, 0, 30, conta.escritorio, 'RS'),
+      papel: produto('PAP-A4', 'Papel A4 75g, resma com 500 folhas', '4802.56.10', 26, 39, 0, 30, conta.escritorio, 'RS'),
       cafe: produto('CAF-1K', 'Café em grãos 1 kg', '0901.21.00', 45, 69, 0, 8, conta.escritorio, 'KG'),
     };
 
@@ -178,7 +178,7 @@ export function popularDemo(db) {
     const pAdm = criarPipe(db, {
       nome: 'Admissão de jovens talentos',
       descricao: 'Do primeiro contato à admissão de aprendizes e estagiários. Ao chegar em "Admitido", o colaborador é criado no RH.',
-      cor: '#0ea5e9',
+      cor: '#f15060',
       fases: ['Triagem', 'Entrevista', 'Documentação', 'Admitido', 'Não seguiu'],
     });
     const fasesAdm = db.todos('SELECT * FROM fases WHERE pipe_id = ? ORDER BY ordem', pAdm);
@@ -200,23 +200,23 @@ export function popularDemo(db) {
     });
     const inicioAna = somarDias(d, 7);
     const cAna = criarCard(db, pAdm, {
-      titulo: 'Ana Clara Souza — aprendiz administrativo',
+      titulo: 'Ana Clara Souza, aprendiz administrativo',
       responsavel: 'Marina Duarte',
       vencimento: somarDias(d, 5),
       dados: { nome: 'Ana Clara Souza', email: 'ana.souza@exemplo.com', vinculo: 'Jovem aprendiz', departamento: dep.Administrativo, cargo: 'Aprendiz administrativo', salario: reais(1150), admissao: inicioAna, fim_contrato: somarDias(somarMeses(inicioAna, 18), -1), instituicao: 'Entidade Formadora Exemplo' },
     }, usuario);
     moverCard(db, cAna, fasesAdm[1].id, usuario);
     moverCard(db, cAna, fasesAdm[2].id, usuario);
-    const cGabriel = criarCard(db, pAdm, { titulo: 'Gabriel Lima — estágio em TI', responsavel: 'Rafael Monteiro', vencimento: somarDias(d, -1), dados: { nome: 'Gabriel Lima', vinculo: 'Estagiário', departamento: dep.Tecnologia, cargo: 'Estagiário de dados' } }, usuario);
+    const cGabriel = criarCard(db, pAdm, { titulo: 'Gabriel Lima, estágio em TI', responsavel: 'Rafael Monteiro', vencimento: somarDias(d, -1), dados: { nome: 'Gabriel Lima', vinculo: 'Estagiário', departamento: dep.Tecnologia, cargo: 'Estagiário de dados' } }, usuario);
     moverCard(db, cGabriel, fasesAdm[1].id, usuario);
-    criarCard(db, pAdm, { titulo: 'Sofia Martins — aprendiz comercial', dados: { nome: 'Sofia Martins', vinculo: 'Jovem aprendiz', departamento: dep.Comercial } }, usuario);
-    criarCard(db, pAdm, { titulo: 'Thiago Ribeiro — aprendiz operações', dados: { nome: 'Thiago Ribeiro', vinculo: 'Jovem aprendiz', departamento: dep['Operações'] } }, usuario);
+    criarCard(db, pAdm, { titulo: 'Sofia Martins, aprendiz comercial', dados: { nome: 'Sofia Martins', vinculo: 'Jovem aprendiz', departamento: dep.Comercial } }, usuario);
+    criarCard(db, pAdm, { titulo: 'Thiago Ribeiro, aprendiz de operações', dados: { nome: 'Thiago Ribeiro', vinculo: 'Jovem aprendiz', departamento: dep['Operações'] } }, usuario);
 
     // 2) Requisições internas → Compras
     const pReq = criarPipe(db, {
       nome: 'Requisições internas',
       descricao: 'Pedidos dos times. Quando o gestor aprova, vira solicitação de compra automaticamente.',
-      cor: '#f59e0b',
+      cor: '#ffb511',
       fases: ['Nova', 'Análise do gestor', 'Aprovada', 'Concluída'],
     });
     const fasesReq = db.todos('SELECT * FROM fases WHERE pipe_id = ? ORDER BY ordem', pReq);
@@ -240,7 +240,7 @@ export function popularDemo(db) {
     const pCon = criarPipe(db, {
       nome: 'Contratos de serviços',
       descricao: 'Revisão e assinatura de contratos. Contrato ativo gera a primeira conta a pagar no Financeiro.',
-      cor: '#10b981',
+      cor: '#00a95c',
       fases: ['Recebido', 'Revisão', 'Assinatura', 'Ativo'],
     });
     const fasesCon = db.todos('SELECT * FROM fases WHERE pipe_id = ? ORDER BY ordem', pCon);
@@ -260,7 +260,7 @@ export function popularDemo(db) {
     const pSrv = criarPipe(db, {
       nome: 'Pedidos de serviço',
       descricao: 'Contratação de serviços com aprovação do gestor, análise jurídica quando necessária e programação do pagamento.',
-      cor: '#8b5cf6',
+      cor: '#0078bf',
       fases: ['Solicitação', 'Aprovação do gestor', 'Jurídico', 'Programação de pagamento', 'Concluído', 'Cancelado'],
     });
     const fs = Object.fromEntries(db.todos('SELECT * FROM fases WHERE pipe_id = ? ORDER BY ordem', pSrv).map((x) => [x.nome, x.id]));

@@ -88,7 +88,7 @@ export function emitirNota(db, { tipo, parceiroId, itens, condicao = '30', emiss
 
     gerarParcelas(db, {
       tipo: tipo === 'entrada' ? 'pagar' : 'receber',
-      descricao: `NF ${tipo === 'entrada' ? 'entrada' : 'saída'} ${num} — ${sim.parceiro.nome}`,
+      descricao: `NF ${tipo === 'entrada' ? 'de entrada' : 'de saída'} ${num} · ${sim.parceiro.nome}`,
       parceiroId,
       categoria: tipo === 'entrada' ? 'compras' : 'vendas',
       origem: 'nota',
@@ -233,7 +233,7 @@ export function gerarApuracao(db, comp) {
       if (t.aRecolher <= 0) continue;
       criarTitulo(db, {
         tipo: 'pagar',
-        descricao: `${t.tributo.toUpperCase()} — apuração ${comp}`,
+        descricao: `${t.tributo.toUpperCase()} · apuração ${comp}`,
         categoria: 'impostos',
         origem: 'apuracao',
         valor: t.aRecolher,

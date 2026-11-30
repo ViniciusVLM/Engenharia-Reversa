@@ -190,6 +190,7 @@ async function rotear() {
 
   if (!sessao.token) {
     principal = null;
+    document.documentElement.dataset.modulo = 'painel';
     const { render } = await import('./views/login.js');
     return render(raiz);
   }
@@ -202,6 +203,7 @@ async function rotear() {
     return;
   }
   marcarAtivo(rota.mod === 'painel' ? 'painel' : rota.mod);
+  document.documentElement.dataset.modulo = rota.mod; // troca a cor de identidade da página
   limpar(principal, carregando());
   atualizarPendencias();
 

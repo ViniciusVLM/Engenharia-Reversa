@@ -1,5 +1,21 @@
 import { get } from '../api.js';
 import { h, fmt, cabecalho, kpi, etiqueta, vazio } from '../ui.js';
+import { sessao } from '../api.js';
+
+const DIAS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+function saudacao() {
+  const hora = new Date().getHours();
+  const nome = (sessao.usuario?.nome ?? '').split(' ')[0];
+  const periodo = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
+  return nome ? `${periodo}, ${nome}.` : `${periodo}.`;
+}
+
+function dataPorExtenso(iso) {
+  const d = new Date(`${iso}T12:00:00`);
+  return `${DIAS[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]}`;
+}
 import { graficoSaldo } from '../grafico.js';
 
 export async function painel(alvo) {
@@ -10,7 +26,7 @@ export async function painel(alvo) {
   const vencidos = f.pagarVencido + f.receberVencido;
 
   alvo.append(
-    cabecalho(`Olá! Aqui está o resumo de hoje`, { sub: `${d.empresa.nome} · ${fmt.data(d.hoje)}` }),
+    cabecalho(saudacao(), { chapeu: dataPorExtenso(d.hoje), sub: `Como está a ${d.empresa.nome} hoje: caixa, compras, pessoas e tributos do mês.` }),
     h('div', { class: 'grade grade-4' },
       kpi({ rotulo: 'Saldo em contas', valor: fmt.moeda(f.saldo), detalhe: `Projetado em 30 dias: ${fmt.moeda(f.saldoProjetado30)}` }),
       kpi({ rotulo: 'A receber (7 dias)', valor: fmt.moeda(f.receber7), detalhe: f.receberVencido ? `${fmt.moeda(f.receberVencido)} em atraso` : 'Nada em atraso' }),
@@ -19,7 +35,7 @@ export async function painel(alvo) {
     ),
     h('div', { class: 'grade grade-lado', style: { marginTop: '16px' } },
       h('div', { class: 'cartao' },
-        h('div', { class: 'cartao-topo' }, h('h2', null, 'Saldo projetado — próximos 30 dias'), h('a', { href: '#/financeiro?aba=fluxo' }, 'Fluxo de caixa')),
+        h('div', { class: 'cartao-topo' }, h('h2', null, 'Saldo projetado nos próximos 30 dias'), h('a', { href: '#/financeiro?aba=fluxo' }, 'Fluxo de caixa')),
         h('div', { class: 'cartao-corpo' }, graficoSaldo(f.serie)),
       ),
       h('div', { class: 'cartao' },

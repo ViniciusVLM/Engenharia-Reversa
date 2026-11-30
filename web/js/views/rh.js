@@ -1,6 +1,6 @@
 import { get, post, put, sessao } from '../api.js';
 import {
-  h, limpar, fmt, icone, cabecalho, abas, tabela, etiqueta, campo, lerForm, acao, toast, modal, formularioModal, confirmar, kpi, hojeIso,
+  h, iconeInline, limpar, fmt, icone, cabecalho, abas, tabela, etiqueta, campo, lerForm, acao, toast, modal, formularioModal, confirmar, kpi, hojeIso,
 } from '../ui.js';
 
 /** append nativo transforma arrays e null em texto; aqui achatamos e descartamos vazios. */
@@ -143,7 +143,7 @@ export async function colaborador(alvo, { params, recarregar }) {
       h('div', null, h('dt', null, 'Dependentes'), h('dd', null, c.dependentes)),
       c.email ? h('div', null, h('dt', null, 'E-mail'), h('dd', null, c.email)) : null,
       c.cpf ? h('div', null, h('dt', null, 'CPF'), h('dd', null, `***.${c.cpf.replace(/\D/g, '').slice(3, 6)}.***-**`)) : null,
-      c.origem_card_id ? h('div', null, h('dt', null, 'Origem'), h('dd', null, '⚡ Admitido por processo')) : null,
+      c.origem_card_id ? h('div', null, h('dt', null, 'Origem'), h('dd', null, iconeInline('raio'), ' Admitido por processo')) : null,
     ))),
     !sessao.pode('ver_salarios') ? null : h('div', { class: 'cartao', style: { marginTop: '16px' } },
       h('div', { class: 'cartao-topo' }, h('h2', null, 'Holerites')),

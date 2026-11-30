@@ -1,116 +1,141 @@
-/* Alicerce ERP — estilos */
+/* Alicerce ERP — estilos base
+   Identidade "impresso": papel quente, tinta escura e cores de risografia, uma por módulo.
+   As cores vivas (--cor) são para ilustrações, faixas e ícones; texto usa --cor-tinta (contraste AA). */
 :root {
-  --fundo: #f5f6f8;
-  --superficie: #ffffff;
-  --superficie-2: #f0f2f5;
-  --borda: #e3e6eb;
-  --borda-forte: #cfd4dc;
-  --texto: #18202b;
-  --texto-2: #5b6574;
-  --texto-3: #8a93a1;
-  --acento: #4338ca;
-  --acento-suave: #eef0ff;
-  --acento-texto: #ffffff;
-  --ok: #15803d;
-  --ok-suave: #e8f6ed;
-  --aviso: #b45309;
-  --aviso-suave: #fdf3e3;
-  --erro: #b91c1c;
-  --erro-suave: #fdecec;
-  --info: #1d4ed8;
-  --info-suave: #e8effd;
-  --neutro-suave: #eef0f3;
-  --grafico: #4338ca;
-  --grafico-area: rgba(67, 56, 202, 0.10);
-  --sombra: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
-  --sombra-alta: 0 12px 32px rgba(16, 24, 40, 0.18);
-  --raio: 10px;
-  --raio-p: 6px;
-  --lateral: 236px;
-  --fonte: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --papel: #f4efe4;
+  --tinta: #1d1a14;
+  --fundo: var(--papel);
+  --superficie: #fffdf8;
+  --superficie-2: #efe8da;
+  --borda: #ded4bf;
+  --borda-forte: #c4b597;
+  --texto: #1d1a14;
+  --texto-2: #5a5244;
+  --texto-3: #6e6452;
+  --ok: #0b6e3f;
+  --ok-suave: #dcf1e4;
+  --aviso: #7d5200;
+  --aviso-suave: #fdefc8;
+  --erro: #b4233a;
+  --erro-suave: #fbe0e3;
+  --info: #005689;
+  --info-suave: #d8e9f5;
+  --neutro-suave: #ebe3d3;
+  --sombra: none;
+  --sombra-alta: 0 18px 40px rgba(29, 26, 20, 0.22);
+  --raio: 8px;
+  --raio-p: 5px;
+  --lateral: 248px;
+  --fonte: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fonte-titulo: 'Bricolage Grotesque', 'Instrument Sans', system-ui, sans-serif;
+  --fonte-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --grao: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .11 0 0 0 0 .1 0 0 0 0 .08 0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
+
+  /* paleta de risografia */
+  --r-laranja: #ff6c2f;
+  --r-coral: #f15060;
+  --r-mostarda: #ffb511;
+  --r-verde: #00a95c;
+  --r-azul: #0078bf;
+  --r-rosa: #ff48b0;
+  --r-violeta: #765ba7;
+  --r-petroleo: #00838a;
+  --r-federal: #3d5588;
+
+  /* módulo ativo (o roteador troca via data-modulo) — padrão: Início */
+  --cor: var(--r-laranja);
+  --cor-2: var(--r-federal);
+  --cor-tinta: #b2410f;
+  --cor-sobre: var(--tinta);
+  --cor-suave: color-mix(in oklab, var(--cor) 15%, var(--superficie));
+
+  --acento: var(--cor-tinta);
+  --acento-suave: var(--cor-suave);
+  --acento-texto: var(--superficie);
+  --grafico: var(--cor-tinta);
+  --grafico-area: color-mix(in oklab, var(--cor) 18%, transparent);
   color-scheme: light;
 }
 
+/* cor de cada módulo: viva (ilustração), segunda tinta, texto e cor do ícone sobre a viva */
+:root[data-modulo='painel']     { --cor: var(--r-laranja);  --cor-2: var(--r-federal);  --cor-tinta: #b2410f; --cor-sobre: var(--tinta); }
+:root[data-modulo='processos']  { --cor: var(--r-coral);    --cor-2: var(--r-mostarda); --cor-tinta: #b42739; --cor-sobre: var(--tinta); }
+:root[data-modulo='compras']    { --cor: var(--r-mostarda); --cor-2: var(--r-petroleo); --cor-tinta: #855600; --cor-sobre: var(--tinta); }
+:root[data-modulo='financeiro'] { --cor: var(--r-verde);    --cor-2: var(--r-mostarda); --cor-tinta: #006b3a; --cor-sobre: var(--tinta); }
+:root[data-modulo='fiscal']     { --cor: var(--r-azul);     --cor-2: var(--r-coral);    --cor-tinta: #005689; --cor-sobre: #fffdf8; }
+:root[data-modulo='rh']         { --cor: var(--r-rosa);     --cor-2: var(--r-mostarda); --cor-tinta: #a8216f; --cor-sobre: var(--tinta); }
+:root[data-modulo='gerencial']  { --cor: var(--r-violeta);  --cor-2: var(--r-mostarda); --cor-tinta: #5a428e; --cor-sobre: #fffdf8; }
+:root[data-modulo='cadastros']  { --cor: var(--r-petroleo); --cor-2: var(--r-coral);    --cor-tinta: #00636a; --cor-sobre: #fffdf8; }
+:root[data-modulo='ajustes']    { --cor: var(--r-federal);  --cor-2: var(--r-laranja);  --cor-tinta: #34497a; --cor-sobre: #fffdf8; }
+
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema='claro']) {
-    --fundo: #0f1217;
-    --superficie: #171b22;
-    --superficie-2: #1e232c;
-    --borda: #2a303b;
-    --borda-forte: #3a4250;
-    --texto: #e7eaf0;
-    --texto-2: #a3acba;
-    --texto-3: #747e8d;
-    --acento: #8b93ff;
-    --acento-suave: #23264a;
-    --acento-texto: #0f1217;
-    --ok: #4ade80;
-    --ok-suave: #14281c;
-    --aviso: #fbbf24;
-    --aviso-suave: #2e2410;
-    --erro: #f87171;
-    --erro-suave: #301717;
-    --info: #7aa2ff;
-    --info-suave: #172340;
-    --neutro-suave: #232934;
-    --grafico: #8b93ff;
-    --grafico-area: rgba(139, 147, 255, 0.14);
-    --sombra: 0 1px 2px rgba(0, 0, 0, 0.4);
-    --sombra-alta: 0 12px 32px rgba(0, 0, 0, 0.55);
+    --papel: #15130f;
+    --tinta: #f2ebdc;
+    --superficie: #1e1b16;
+    --superficie-2: #28241d;
+    --borda: #363027;
+    --borda-forte: #4d4537;
+    --texto: #f2ebdc;
+    --texto-2: #c1b6a0;
+    --texto-3: #9d937f;
+    --ok: #5dd39b; --ok-suave: #15291e;
+    --aviso: #ffc94d; --aviso-suave: #2f2610;
+    --erro: #ff8a96; --erro-suave: #33181c;
+    --info: #5cb4ef; --info-suave: #142636;
+    --neutro-suave: #2a261f;
+    --sombra-alta: 0 18px 40px rgba(0, 0, 0, 0.6);
+    --grao: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .85 0 0 0 .05 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
     color-scheme: dark;
   }
+  :root:not([data-tema='claro']) { --cor-tinta: color-mix(in oklab, var(--cor) 55%, #ffffff); }
 }
 :root[data-tema='escuro'] {
-  --fundo: #0f1217;
-  --superficie: #171b22;
-  --superficie-2: #1e232c;
-  --borda: #2a303b;
-  --borda-forte: #3a4250;
-  --texto: #e7eaf0;
-  --texto-2: #a3acba;
-  --texto-3: #747e8d;
-  --acento: #8b93ff;
-  --acento-suave: #23264a;
-  --acento-texto: #0f1217;
-  --ok: #4ade80;
-  --ok-suave: #14281c;
-  --aviso: #fbbf24;
-  --aviso-suave: #2e2410;
-  --erro: #f87171;
-  --erro-suave: #301717;
-  --info: #7aa2ff;
-  --info-suave: #172340;
-  --neutro-suave: #232934;
-  --grafico: #8b93ff;
-  --grafico-area: rgba(139, 147, 255, 0.14);
-  --sombra: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --sombra-alta: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --papel: #15130f;
+  --tinta: #f2ebdc;
+  --superficie: #1e1b16;
+  --superficie-2: #28241d;
+  --borda: #363027;
+  --borda-forte: #4d4537;
+  --texto: #f2ebdc;
+  --texto-2: #c1b6a0;
+  --texto-3: #9d937f;
+  --ok: #5dd39b; --ok-suave: #15291e;
+  --aviso: #ffc94d; --aviso-suave: #2f2610;
+  --erro: #ff8a96; --erro-suave: #33181c;
+  --info: #5cb4ef; --info-suave: #142636;
+  --neutro-suave: #2a261f;
+  --sombra-alta: 0 18px 40px rgba(0, 0, 0, 0.6);
+  --grao: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .85 0 0 0 .05 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
   color-scheme: dark;
 }
+:root[data-tema='escuro'][data-modulo] { --cor-tinta: color-mix(in oklab, var(--cor) 55%, #ffffff); }
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   font-family: var(--fonte);
-  font-size: 14px;
-  line-height: 1.45;
+  font-size: 14.5px;
+  line-height: 1.5;
   color: var(--texto);
-  background: var(--fundo);
+  background: var(--fundo) var(--grao);
   -webkit-font-smoothing: antialiased;
 }
-a { color: var(--acento); text-decoration: none; }
+a { color: var(--acento); text-decoration: none; text-underline-offset: 3px; }
 a:hover { text-decoration: underline; }
-h1, h2, h3 { margin: 0; line-height: 1.25; }
-h1 { font-size: 22px; font-weight: 650; letter-spacing: -0.01em; }
-h2 { font-size: 16px; font-weight: 600; }
-h3 { font-size: 14px; font-weight: 600; }
+h1, h2, h3 { margin: 0; line-height: 1.2; font-family: var(--fonte-titulo); }
+h1 { font-size: 30px; font-weight: 750; letter-spacing: -0.02em; }
+h2 { font-size: 17px; font-weight: 650; letter-spacing: -0.01em; }
+h3 { font-size: 14.5px; font-weight: 650; }
 p { margin: 0; }
+code, kbd { font-family: var(--fonte-mono); }
 button, input, select, textarea { font: inherit; color: inherit; }
-:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--cor-tinta); outline-offset: 2px; }
+::selection { background: color-mix(in oklab, var(--cor) 40%, transparent); }
 .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .mudo { color: var(--texto-2); }
-.fraco { color: var(--texto-3); font-size: 12px; }
+.fraco { color: var(--texto-3); font-size: 12.5px; }
 .erro-txt { color: var(--erro); }
 .ok-txt { color: var(--ok); }
 .oculto { display: none !important; }
